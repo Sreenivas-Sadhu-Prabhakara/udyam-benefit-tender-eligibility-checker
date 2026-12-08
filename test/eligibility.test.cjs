@@ -1,0 +1,171 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const U = require("../assets/eligibility.js");
+
+const L25 = U.PRESETS["2025"];
+const L20 = U.PRESETS["2020"];
+const cr = (s) => U.parseCrore(s);
+const rs = (s) => U.parseRupees(s);
+const cls = (inv, turn, exp, L) => U.classify({ investment: cr(inv), turnover: cr(turn), exports: cr(exp || "0") }, L || L25);
+
+test("parsers: rupees, crore and percent into exact integers", () => {
+  assert.equal(rs("1,50,000.50"), 15000050n);
+  assert.equal(rs(""), 0n);
+  assert.equal(rs("0.005"), 1n); // half-up on the third decimal
+  assert.equal(rs("-5"), null);
+  assert.equal(rs("abc"), null);
+  assert.equal(rs("."), null);
+  assert.equal(cr("2.5"), 2500000000n);
+  assert.equal(U.parsePct("15"), 1500n);
+  assert.equal(U.parsePct("12.5"), 1250n);
+});
+
+test("formatting uses Indian grouping and lakh/crore words", () => {
+  assert.equal(U.formatRupees(rs("12345678")), "₹1,23,45,678");
+  assert.equal(U.formatRupees(rs("999.5")), "₹999.50");
+  assert.equal(U.formatScale(cr("2.5")), "₹2.5 crore");
+  assert.equal(U.formatScale(rs("4000000")), "₹40 lakh");
+  assert.equal(U.formatScale(cr("1250")), "₹1,250 crore");
+  assert.equal(U.formatScale(rs("50000")), "₹50,000");
+  assert.equal(U.formatPct(1250n), "12.5%");
+});
+
+test("2025 limits: boundaries are inclusive ('does not exceed')", () => {
+  assert.equal(cls("2.5", "10").category, "micro");
+  assert.equal(cls("2.5", "10.01").category, "small");
+  assert.equal(cls("25", "100").category, "small");
+  assert.equal(cls("125", "500").category, "medium");
+  assert.equal(cls("125.01", "1").category, null);
+  assert.equal(cls("0", "0").category, "micro");
+});
+
+test("composite test: the higher tier on either criterion wins", () => {
+  const a = cls("1", "60"); // micro by investment, small by turnover
+  assert.equal(a.byInvestment, "micro");
+  assert.equal(a.byTurnover, "small");
+  assert.equal(a.category, "small");
+  assert.equal(a.binding, "turnover");
+  const b = cls("30", "5"); // medium by investment
+  assert.equal(b.category, "medium");
+  assert.equal(b.binding, "investment");
+  assert.equal(cls("1", "1").binding, "both");
+});
+
+test("export turnover is excluded before the turnover test", () => {
+  const r = cls("2", "14", "5"); // counted turnover 9 crore -> micro
+  assert.equal(r.countedTurnover, cr("9"));
+  assert.equal(r.category, "micro");
+  assert.equal(r.headroom.turnover, cr("1"));
+  assert.equal(r.headroom.investment, cr("0.5"));
+  assert.match(cls("1", "1", "2").errors[0], /Export turnover cannot be more/);
+});
+
+test("same firm under the 2020 limits is one tier higher", () => {
+  assert.equal(cls("2", "8", "0", L20).category, "small");
+  assert.equal(cls("2", "8", "0", L25).category, "micro");
+  assert.equal(cls("60", "100", "0", L20).category, null);
+});
+
+test("bad inputs and bad limit tables are reported, not classified", () => {
+  const r = U.classify({ investment: null, turnover: cr("1"), exports: 0n }, L25);
+  assert.equal(r.category, undefined);
+  assert.match(r.errors[0], /Investment/);
+  const bad = { micro: { inv: cr("30"), turn: cr("10") }, small: L25.small, medium: L25.medium };
+  assert.match(U.classify({ investment: 0n, turnover: 0n, exports: 0n }, bad).errors[0], /Investment limits must rise/);
+  const zero = { micro: { inv: 0n, turn: cr("10") }, small: L25.small, medium: L25.medium };
+  assert.match(U.checkLimits(zero)[0], /micro limit/);
+});
+
+const byId = (rows) => Object.fromEntries(rows.map((r) => [r.id, r]));
+
+test("micro manufacturer gets tender rights, CGTMSE, ZED and payment protection", () => {
+  const e = byId(U.entitlements({ category: "micro", activity: "manufacturing", loanNeed: rs("800000") }));
+  for (const id of ["ppp-docs", "ppp-emd", "ppp-price", "ppp-reserved", "cgtmse", "rbi-collateral", "psl", "treds", "zed", "delayed-pay", "tax-43bh", "gem"])
+    assert.equal(e[id].status, "yes", id);
+  assert.equal(e["clcss"].status, "check"); // scheme status must be confirmed
+  assert.equal(e["ppp-scst"].status, "no");
+  assert.match(e["zed"].detail, /80%/);
+});
+
+test("medium enterprise: no MSE tender rights or CGTMSE, but ZED, TReDS and PSL", () => {
+  const e = byId(U.entitlements({ category: "medium", activity: "manufacturing", loanNeed: 0n }));
+  for (const id of ["ppp-docs", "ppp-emd", "ppp-price", "cgtmse", "rbi-collateral", "clcss", "delayed-pay", "tax-43bh"])
+    assert.equal(e[id].status, "no", id);
+  for (const id of ["zed", "treds", "psl", "gem"]) assert.equal(e[id].status, "yes", id);
+  assert.match(e["zed"].detail, /50%/);
+  assert.match(e["ppp-emd"].detail, /micro and small/);
+});
+
+test("trader on Udyam: priority-sector lending only", () => {
+  const e = byId(U.entitlements({ category: "micro", activity: "trading", loanNeed: 0n }));
+  assert.equal(e["psl"].status, "yes");
+  for (const id of ["ppp-docs", "ppp-emd", "ppp-price", "zed", "clcss", "delayed-pay", "tax-43bh"]) assert.equal(e[id].status, "no", id);
+  assert.match(e["ppp-emd"].detail, /priority-sector/);
+});
+
+test("above medium limits: nothing except GeM registration", () => {
+  const e = U.entitlements({ category: null, activity: "manufacturing", loanNeed: 0n });
+  const yes = e.filter((r) => r.status === "yes").map((r) => r.id);
+  assert.deepEqual(yes, ["gem"]);
+});
+
+test("loan size drives the collateral rows; ceilings are parameters", () => {
+  const big = byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }));
+  assert.equal(big["cgtmse"].status, "check");
+  assert.equal(big["rbi-collateral"].status, "no");
+  const params = Object.assign({}, U.DEFAULT_PARAMS, { cgtmseCeiling: cr("10") });
+  assert.equal(byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }, params))["cgtmse"].status, "yes");
+  assert.equal(big["ppp-reserved"].status, "check"); // services and the goods list
+  assert.equal(big["zed"].status, "check");
+});
+
+test("SC/ST and women flags switch on the procurement sub-targets", () => {
+  const e = byId(U.entitlements({ category: "small", activity: "services", scst: true, women: true, loanNeed: 0n }));
+  assert.equal(e["ppp-scst"].status, "yes");
+  assert.equal(e["ppp-women"].status, "yes");
+});
+
+const micro = { category: "micro", activity: "manufacturing" };
+const T = (l1, mine, o) => Object.assign({ l1: rs(l1), myQuote: rs(mine), l1IsMse: false, others: 0, emd: rs("50000") }, o || {});
+
+test("tender: within L1+15%, non-MSE L1 -> match L1 for 25% of the value", () => {
+  const r = U.tender(micro, T("1000000", "1100000"));
+  assert.equal(r.verdict, "match-l1");
+  assert.equal(r.withinBand, true);
+  assert.equal(r.gapBps, 1000n);
+  assert.equal(r.bandCeiling, rs("1150000"));
+  assert.equal(r.myShareBps, 2500n);
+  assert.equal(r.supplyValue, rs("250000"));
+  assert.equal(r.priceCut, rs("25000"));
+  assert.equal(r.emdSaved, rs("50000"));
+});
+
+test("tender: band edge is inclusive, one paisa over is out", () => {
+  assert.equal(U.tender(micro, T("1000000", "1150000")).verdict, "match-l1");
+  assert.equal(U.tender(micro, T("1000000", "1150000.01")).verdict, "outside-band");
+});
+
+test("tender: the 25% share is split among matching MSEs", () => {
+  const r = U.tender(micro, T("999999", "1050000", { others: 2 }));
+  assert.equal(r.myShareBps, 833n);
+  assert.equal(r.supplyValue, U.divRound(rs("999999") * 2500n, 30000n));
+});
+
+test("tender: other verdicts", () => {
+  assert.equal(U.tender(micro, T("1000000", "990000")).verdict, "l1");
+  assert.equal(U.tender(micro, T("1000000", "1100000", { l1IsMse: true })).verdict, "l1-is-mse");
+  const med = U.tender({ category: "medium", activity: "manufacturing" }, T("1000000", "1100000"));
+  assert.equal(med.verdict, "not-mse");
+  assert.equal(med.emdSaved, 0n);
+  assert.equal(U.tender({ category: "micro", activity: "trading" }, T("1000000", "1100000")).verdict, "not-mse");
+});
+
+test("tender: custom band and share; invalid inputs return errors", () => {
+  const p = Object.assign({}, U.DEFAULT_PARAMS, { bandBps: 1000n, shareBps: 2000n });
+  assert.equal(U.tender(micro, T("1000000", "1120000"), p).verdict, "outside-band");
+  assert.equal(U.tender(micro, T("1000000", "1080000"), p).supplyValue, rs("200000"));
+  assert.ok(U.tender(micro, T("0", "100")).errors.length);
+  assert.ok(U.tender(micro, Object.assign(T("1", "2"), { others: -1 })).errors.length);
+  assert.ok(U.tender(micro, Object.assign(T("1", "2"), { l1: null })).errors.length);
+});

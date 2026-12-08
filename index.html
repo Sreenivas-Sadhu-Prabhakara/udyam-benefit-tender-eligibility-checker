@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Udyam benefit &amp; tender-eligibility checker · Open MSME</title>
+  <meta name="description" content="Enter investment and turnover to get your Udyam category (micro, small or medium) and the schemes, loans and public-tender rights it unlocks — free, runs in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Udyam benefit &amp; tender-eligibility checker · Open MSME">
+  <meta property="og:description" content="Udyam category from investment and turnover, then the tender concessions (EMD exemption, L1+15% price preference), CGTMSE, TReDS, GeM and ZED you qualify for.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">udyam checker</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Manufacturing · India</div>
+        <h1>Udyam benefit &amp; tender-eligibility checker</h1>
+        <p class="lede">Enter your plant &amp; machinery investment and turnover. Get your Udyam category, the schemes and loans it opens, and whether you can claim the MSE price preference on a tender.</p>
+        <div class="who">
+          <span class="pill">MSME factory owners</span>
+          <span class="pill reg">Udyam</span>
+          <span class="pill reg">Public Procurement Policy for MSEs</span>
+          <span class="pill reg">CGTMSE · ZED · GeM · TReDS</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="cols calc">
+        <section class="card">
+          <h2>Your enterprise</h2>
+
+          <div class="field">
+            <label id="act-l">Main activity</label>
+            <div class="seg" role="group" aria-labelledby="act-l">
+              <button type="button" data-act="manufacturing" aria-pressed="true">Manufacturing</button>
+              <button type="button" data-act="services" aria-pressed="false">Services</button>
+              <button type="button" data-act="trading" aria-pressed="false">Trading</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="investment">Investment in plant &amp; machinery or equipment <span class="hint">excl. land, building, furniture</span></label>
+            <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="investment" data-k="investment" autocomplete="off"></div>
+            <p class="fine" data-echo="investment"></p>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="turnover">Turnover <span class="hint">last financial year</span></label>
+              <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="turnover" data-k="turnover" autocomplete="off"></div>
+              <p class="fine" data-echo="turnover"></p>
+            </div>
+            <div class="field">
+              <label for="exports">of which exports <span class="hint">excluded</span></label>
+              <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="exports" data-k="exports" autocomplete="off"></div>
+              <p class="fine" data-echo="exports"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="loanNeed">Loan you want <span class="hint">optional — for the collateral-free checks</span></label>
+            <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="loanNeed" data-k="loanNeed" autocomplete="off"></div>
+            <p class="fine" data-echo="loanNeed"></p>
+          </div>
+          <fieldset class="field checks">
+            <legend>Ownership</legend>
+            <label><input type="checkbox" data-k="scst"> SC/ST-owned</label>
+            <label><input type="checkbox" data-k="women"> Women-owned</label>
+          </fieldset>
+
+          <details class="assumptions params">
+            <summary>Udyam limits &amp; rule parameters <span class="hint">check current rules</span></summary>
+            <div class="field">
+              <label for="preset">Limit table</label>
+              <select id="preset"></select>
+            </div>
+            <table class="breakdown limits">
+              <thead><tr><th>Category</th><th class="num">Investment ≤ <span class="hint">₹ crore</span></th><th class="num">Turnover ≤ <span class="hint">₹ crore</span></th></tr></thead>
+              <tbody>
+                <tr><td>Micro</td><td><input type="text" inputmode="decimal" data-lim="micro.inv" aria-label="Micro investment limit, crore"></td><td><input type="text" inputmode="decimal" data-lim="micro.turn" aria-label="Micro turnover limit, crore"></td></tr>
+                <tr><td>Small</td><td><input type="text" inputmode="decimal" data-lim="small.inv" aria-label="Small investment limit, crore"></td><td><input type="text" inputmode="decimal" data-lim="small.turn" aria-label="Small turnover limit, crore"></td></tr>
+                <tr><td>Medium</td><td><input type="text" inputmode="decimal" data-lim="medium.inv" aria-label="Medium investment limit, crore"></td><td><input type="text" inputmode="decimal" data-lim="medium.turn" aria-label="Medium turnover limit, crore"></td></tr>
+              </tbody>
+            </table>
+            <div class="row2">
+              <div class="field"><label for="cgtmseCeiling">CGTMSE ceiling <span class="hint">₹ crore</span></label><input type="text" inputmode="decimal" id="cgtmseCeiling" data-p="cgtmseCeiling"></div>
+              <div class="field"><label for="rbiCollateralFree">RBI collateral-free limit <span class="hint">₹ crore</span></label><input type="text" inputmode="decimal" id="rbiCollateralFree" data-p="rbiCollateralFree"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="bandBps">Tender price band <span class="hint">% above L1</span></label><input type="text" inputmode="decimal" id="bandBps" data-p="bandBps"></div>
+              <div class="field"><label for="shareBps">MSE share of tender <span class="hint">%</span></label><input type="text" inputmode="decimal" id="shareBps" data-p="shareBps"></div>
+            </div>
+            <p>Defaults: Udyam limits as revised from 1 April 2025; CGTMSE ceiling ₹5 crore (the Union Budget 2025-26 announced a rise to ₹10 crore — set it here once confirmed); RBI collateral-free limit ₹10 lakh (0.1 crore); L1 + 15% and 25% from the Public Procurement Policy for MSEs.</p>
+          </details>
+        </section>
+
+        <section class="card sticky" aria-live="polite">
+          <h2>Udyam category</h2>
+          <div class="result-primary">
+            <div class="k">You are a</div>
+            <div class="v" id="cat">—</div>
+            <div class="sub" id="cat-sub">Enter investment and turnover.</div>
+          </div>
+          <div id="errors" class="note" hidden></div>
+          <table class="breakdown">
+            <tbody>
+              <tr><td>By investment</td><td class="num" id="r-inv">—</td></tr>
+              <tr><td>By turnover <span class="hint" id="r-turn-n"></span></td><td class="num" id="r-turn">—</td></tr>
+              <tr><td>Deciding criterion</td><td class="num" id="r-bind">—</td></tr>
+              <tr><td>Room before next tier: investment</td><td class="num" id="r-hi">—</td></tr>
+              <tr><td>Room before next tier: turnover</td><td class="num" id="r-ht">—</td></tr>
+              <tr class="total"><td>Benefits: yes / confirm</td><td class="num" id="r-count">—</td></tr>
+            </tbody>
+          </table>
+          <div class="btnrow">
+            <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+            <button class="btn ghost" id="reset" type="button">Reset</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>What your category unlocks</h2>
+        <p class="fine legend"><span class="st yes">Yes</span> eligible · <span class="st check">Confirm</span> eligible in principle, confirm the condition named · <span class="st no">No</span> not for your category or activity</p>
+        <div id="ents"></div>
+      </section>
+
+      <section class="card tendercard">
+        <h2>Tender price-preference check</h2>
+        <p class="fine">For one tender: compare your quote with the lowest bid (L1). Prices are for the whole requirement.</p>
+        <div class="row2">
+          <div class="field"><label for="l1">L1 price <span class="hint">lowest bid</span></label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="l1" data-k="l1" autocomplete="off"></div></div>
+          <div class="field"><label for="myQuote">Your quoted price</label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="myQuote" data-k="myQuote" autocomplete="off"></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="others">Other MSEs in the band also matching L1</label><input type="text" inputmode="numeric" id="others" data-k="others" autocomplete="off"></div>
+          <div class="field"><label for="emd">EMD asked in the tender</label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="emd" data-k="emd" autocomplete="off"></div></div>
+        </div>
+        <div class="field checks"><label><input type="checkbox" data-k="l1IsMse"> The L1 bidder is itself a micro or small enterprise</label></div>
+        <div class="result-primary tres">
+          <div class="k">Verdict</div>
+          <div class="tv" id="t-verdict">Enter L1 and your price.</div>
+        </div>
+        <table class="breakdown">
+          <tbody>
+            <tr><td>Your quote above L1</td><td class="num" id="t-gap">—</td></tr>
+            <tr><td id="t-ceil-l">Highest quote within L1 + band</td><td class="num" id="t-ceil">—</td></tr>
+            <tr><td>Your share of the requirement</td><td class="num" id="t-share">—</td></tr>
+            <tr><td>Order value you can supply (at L1 price)</td><td class="num" id="t-value">—</td></tr>
+            <tr><td>Price cut to match L1 on that share</td><td class="num" id="t-cut">—</td></tr>
+            <tr class="total"><td>EMD you need not deposit</td><td class="num" id="t-emd">—</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="prose">
+        <h2>How it works</h2>
+        <p><strong>Category.</strong> Udyam uses a composite test: an enterprise is micro, small or medium only if <em>both</em> its investment in plant &amp; machinery (or equipment, for services) and its turnover are within that category's limits. Exceed either one and you move up a tier. Export turnover is left out of turnover first. The tool tests each figure separately, takes the higher tier, and says which figure decided it and how much room you have before the next tier.</p>
+        <p><strong>Benefits.</strong> Each benefit has a rule: which categories it covers (many cover only micro and small enterprises — MSEs — not medium), and whether manufacturers, service providers or traders qualify. Traders registered on Udyam count as MSMEs only for bank priority-sector lending. Where the tool cannot see a condition — whether a scheme is still open, whether your item is on a reserved list — it says <em>Confirm</em> instead of guessing.</p>
+        <p><strong>Tender.</strong> Under the Public Procurement Policy for MSEs, if the lowest bid (L1) is not from an MSE, an MSE that quoted within L1 + 15% may supply up to 25% of the tendered value by bringing its price down to L1. If several MSEs do this, the 25% is shared among them. MSEs are also exempt from EMD and get tender documents free.</p>
+        <details class="assumptions">
+          <summary>Assumptions &amp; limits</summary>
+          <p>Every limit and rate in this tool is editable under <em>Udyam limits &amp; rule parameters</em>, because the Government revises them. The defaults are the Udyam limits revised from 1 April 2025 (micro ≤ ₹2.5 cr investment and ≤ ₹10 cr turnover; small ≤ ₹25 cr and ≤ ₹100 cr; medium ≤ ₹125 cr and ≤ ₹500 cr). The June 2020 table is one click away.</p>
+          <p>The 25% MSE share is split equally between matching MSEs. The policy says the share is split in proportion to tendered quantity; if the tender splits it differently, follow the tender.</p>
+          <p>All amounts are held as whole paise and compared exactly. The band test is inclusive: a quote exactly at L1 + 15% qualifies. Nothing you type leaves this browser; inputs are saved only in this browser's local storage.</p>
+          <p>Udyam itself takes investment and turnover from your income-tax and GST records. If your Udyam certificate shows a different category, the certificate is what buyers and banks will go by.</p>
+        </details>
+        <div class="note">A guide to what to ask for, not legal advice. Confirm scheme terms with the scheme portal, your bank or the tender document before you rely on them.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a> · <a href="https://github.com/Sreenivas-Sadhu-Prabhakara/udyam-benefit-tender-eligibility-checker">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/eligibility.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

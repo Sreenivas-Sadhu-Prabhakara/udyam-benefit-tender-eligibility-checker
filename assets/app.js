@@ -1,0 +1,191 @@
+/* Page wiring for the Udyam checker. Logic lives in eligibility.js. No network. */
+(function () {
+  "use strict";
+  var U = window.Udyam;
+  var KEY = "omsme-udyam-checker";
+  var $ = function (id) { return document.getElementById(id); };
+  var NAMES = { micro: "Micro enterprise", small: "Small enterprise", medium: "Medium enterprise" };
+  var GROUPS = { tender: "Public tenders", finance: "Loans & finance", scheme: "Schemes & subsidies", protection: "Payment protection" };
+  var PNAMES = { cgtmseCeiling: "CGTMSE ceiling", rbiCollateralFree: "RBI collateral-free limit", bandBps: "tender price band", shareBps: "MSE share of tender" };
+  var LABEL = { yes: "Yes", check: "Confirm", no: "No" };
+
+  // Paise -> plain crore string for the editable fields ("2.5", "0.1").
+  function crStr(p) {
+    var w = (p / U.CRORE).toString(), f = (p % U.CRORE).toString().padStart(9, "0").replace(/0+$/, "");
+    return w + (f ? "." + f : "");
+  }
+  function pctStr(bps) { return U.formatPct(bps).replace("%", ""); }
+
+  function presetState(id) {
+    var P = U.PRESETS[id], lim = {};
+    U.TIERS.forEach(function (t) { lim[t + ".inv"] = crStr(P[t].inv); lim[t + ".turn"] = crStr(P[t].turn); });
+    return lim;
+  }
+  function defaults() {
+    var D = U.DEFAULT_PARAMS;
+    return {
+      activity: "manufacturing", preset: "2025", lim: presetState("2025"),
+      v: { investment: "", turnover: "", exports: "", loanNeed: "", l1: "", myQuote: "", others: "0", emd: "" },
+      c: { scst: false, women: false, l1IsMse: false },
+      p: { cgtmseCeiling: crStr(D.cgtmseCeiling), rbiCollateralFree: crStr(D.rbiCollateralFree), bandBps: pctStr(D.bandBps), shareBps: pctStr(D.shareBps) }
+    };
+  }
+  function example() {
+    var s = defaults();
+    s.v = { investment: "1,80,00,000", turnover: "6,50,00,000", exports: "0", loanNeed: "25,00,000", l1: "10,00,000", myQuote: "10,80,000", others: "0", emd: "20,000" };
+    return s;
+  }
+  var state;
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+  if (!state || !state.v || !state.lim || !state.p || !state.c) state = example();
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage off: still works */ } }
+
+  // Populate the form from state.
+  var sel = $("preset");
+  Object.keys(U.PRESETS).forEach(function (k) {
+    var o = document.createElement("option"); o.value = k; o.textContent = U.PRESETS[k].label; sel.appendChild(o);
+  });
+  var custom = document.createElement("option"); custom.value = "custom"; custom.textContent = "Custom (edited)"; sel.appendChild(custom);
+
+  function fill() {
+    document.querySelectorAll("[data-k]").forEach(function (n) {
+      var k = n.getAttribute("data-k");
+      if (n.type === "checkbox") n.checked = !!state.c[k]; else n.value = state.v[k] == null ? "" : state.v[k];
+    });
+    document.querySelectorAll("[data-lim]").forEach(function (n) { n.value = state.lim[n.getAttribute("data-lim")] || ""; });
+    document.querySelectorAll("[data-p]").forEach(function (n) { n.value = state.p[n.getAttribute("data-p")] || ""; });
+    sel.value = state.preset;
+    document.querySelectorAll("[data-act]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-act") === state.activity ? "true" : "false");
+    });
+  }
+
+  function text(id, s) { $(id).textContent = s; }
+  function tierName(t) { return t === null ? "Above medium" : t.charAt(0).toUpperCase() + t.slice(1); }
+
+  function render() {
+    var errs = [];
+    var lim = {};
+    U.TIERS.forEach(function (t) { lim[t] = { inv: U.parseCrore(state.lim[t + ".inv"]), turn: U.parseCrore(state.lim[t + ".turn"]) }; });
+    var params = {
+      cgtmseCeiling: U.parseCrore(state.p.cgtmseCeiling), rbiCollateralFree: U.parseCrore(state.p.rbiCollateralFree),
+      bandBps: U.parsePct(state.p.bandBps), shareBps: U.parsePct(state.p.shareBps)
+    };
+    Object.keys(params).forEach(function (k) { if (params[k] === null) errs.push("Check the parameter: " + PNAMES[k] + "."); });
+
+    ["investment", "turnover", "exports", "loanNeed"].forEach(function (k) {
+      var p = U.parseRupees(state.v[k]);
+      document.querySelector('[data-echo="' + k + '"]').textContent = p === null ? "Not a number" : (p > 0n ? "= " + U.formatScale(p) : "");
+    });
+
+    var hasMain = String(state.v.investment).trim() !== "" || String(state.v.turnover).trim() !== "";
+    var r = U.classify({
+      investment: U.parseRupees(state.v.investment), turnover: U.parseRupees(state.v.turnover), exports: U.parseRupees(state.v.exports)
+    }, lim);
+    errs = errs.concat(r.errors);
+    var loan = U.parseRupees(state.v.loanNeed);
+    if (loan === null) errs.push("Loan must be a number of rupees.");
+
+    var box = $("errors");
+    box.hidden = !errs.length;
+    box.textContent = errs.join(" ");
+
+    var ok = !errs.length && hasMain;
+    var ents = $("ents");
+    ents.textContent = "";
+    if (!ok) {
+      text("cat", "—"); text("cat-sub", hasMain ? "Fix the inputs above." : "Enter investment and turnover.");
+      ["r-inv", "r-turn", "r-bind", "r-hi", "r-ht", "r-count"].forEach(function (id) { text(id, "—"); });
+      text("r-turn-n", "");
+      renderTender(null, params);
+      return;
+    }
+
+    text("cat", r.category === null ? "Not an MSME" : NAMES[r.category]);
+    text("cat-sub", r.category === null ? "Above the medium-enterprise limits." :
+      "Activity: " + state.activity + (state.preset === "custom" ? " · custom limits" : " · " + U.PRESETS[state.preset].label));
+    text("r-inv", tierName(r.byInvestment));
+    text("r-turn", tierName(r.byTurnover));
+    text("r-turn-n", "(" + U.formatScale(r.countedTurnover) + " counted)");
+    text("r-bind", r.binding === "both" ? "Both equal" : r.binding === "investment" ? "Investment" : "Turnover");
+    text("r-hi", r.headroom ? U.formatScale(r.headroom.investment) : "—");
+    text("r-ht", r.headroom ? U.formatScale(r.headroom.turnover) : "—");
+
+    var ctx = { category: r.category, activity: state.activity, scst: state.c.scst, women: state.c.women, loanNeed: loan };
+    var rows = U.entitlements(ctx, params);
+    var yes = rows.filter(function (x) { return x.status === "yes"; }).length;
+    var chk = rows.filter(function (x) { return x.status === "check"; }).length;
+    text("r-count", yes + " / " + chk);
+
+    Object.keys(GROUPS).forEach(function (g) {
+      var h = document.createElement("h3"); h.textContent = GROUPS[g]; ents.appendChild(h);
+      var ul = document.createElement("ul"); ul.className = "ents";
+      rows.filter(function (x) { return x.group === g; }).forEach(function (x) {
+        var li = document.createElement("li"); li.className = "ent " + x.status;
+        var st = document.createElement("span"); st.className = "st " + x.status; st.textContent = LABEL[x.status];
+        var body = document.createElement("div");
+        var name = document.createElement("div"); name.className = "en"; name.textContent = x.name;
+        var rule = document.createElement("div"); rule.className = "er"; rule.textContent = x.rule;
+        var det = document.createElement("div"); det.className = "ed"; det.textContent = x.detail;
+        body.appendChild(name); body.appendChild(rule); body.appendChild(det);
+        li.appendChild(st); li.appendChild(body); ul.appendChild(li);
+      });
+      ents.appendChild(ul);
+    });
+    renderTender(ctx, params);
+  }
+
+  var VERDICT = {
+    "l1": "You are the lowest bidder (L1) — no preference needed.",
+    "not-mse": "No MSE price preference: it is for micro and small manufacturers and service providers only.",
+    "l1-is-mse": "L1 is itself an MSE, so the price preference does not apply — L1 takes the order.",
+    "outside-band": "Your quote is above the L1 + band limit, so you cannot claim the MSE share.",
+    "match-l1": "You can claim the MSE share if you bring your price down to L1."
+  };
+
+  function renderTender(ctx, params) {
+    var ids = ["t-gap", "t-ceil", "t-share", "t-value", "t-cut", "t-emd"];
+    var reset = function (msg) { text("t-verdict", msg); ids.forEach(function (id) { text(id, "—"); }); };
+    if (!ctx) return reset("Work out your category first.");
+    var others = /^\d+$/.test(String(state.v.others).trim()) ? parseInt(state.v.others, 10) : (String(state.v.others).trim() === "" ? 0 : -1);
+    var t = U.tender(ctx, {
+      l1: U.parseRupees(state.v.l1), myQuote: U.parseRupees(state.v.myQuote), l1IsMse: state.c.l1IsMse,
+      others: others, emd: U.parseRupees(state.v.emd)
+    }, params);
+    if (t.errors.length) return reset(t.errors.join(" "));
+    text("t-verdict", VERDICT[t.verdict]);
+    text("t-gap", U.formatPct(t.gapBps));
+    text("t-ceil-l", "Highest quote within L1 + " + U.formatPct(params.bandBps));
+    text("t-ceil", U.formatRupees(t.bandCeiling));
+    text("t-share", t.verdict === "match-l1" ? U.formatPct(t.myShareBps) : "—");
+    text("t-value", t.verdict === "match-l1" ? U.formatRupees(t.supplyValue) : "—");
+    text("t-cut", t.verdict === "match-l1" ? U.formatRupees(t.priceCut) : "—");
+    text("t-emd", U.formatRupees(t.emdSaved));
+  }
+
+  // Events.
+  document.addEventListener("input", function (e) {
+    var n = e.target, k;
+    if ((k = n.getAttribute("data-k"))) { if (n.type === "checkbox") state.c[k] = n.checked; else state.v[k] = n.value; }
+    else if ((k = n.getAttribute("data-lim"))) { state.lim[k] = n.value; state.preset = "custom"; sel.value = "custom"; }
+    else if ((k = n.getAttribute("data-p"))) state.p[k] = n.value;
+    else return;
+    save(); render();
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.type === "checkbox") { state.c[e.target.getAttribute("data-k")] = e.target.checked; save(); render(); }
+  });
+  sel.addEventListener("change", function () {
+    if (sel.value === "custom") return;
+    state.preset = sel.value; state.lim = presetState(sel.value); fill(); save(); render();
+  });
+  document.querySelectorAll("[data-act]").forEach(function (b) {
+    b.addEventListener("click", function () { state.activity = b.getAttribute("data-act"); fill(); save(); render(); });
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+  $("reset").addEventListener("click", function () { state = defaults(); fill(); save(); render(); });
+
+  fill();
+  render();
+})();

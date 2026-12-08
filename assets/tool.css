@@ -1,0 +1,29 @@
+/* Tool-specific layout on top of the shared Open MSME style.css. */
+.fine { font-size:.8rem; color:var(--ink-3); margin:4px 0 0; min-height:1em; }
+fieldset.checks { border:none; padding:0; display:flex; gap:18px; flex-wrap:wrap; }
+fieldset.checks legend { font-size:.85rem; font-weight:600; color:var(--ink-2); margin-bottom:5px; padding:0; width:100%; }
+.checks label { font-size:.9rem; color:var(--ink); display:inline-flex; gap:8px; align-items:center; cursor:pointer; }
+.checks input { width:18px; height:18px; accent-color:var(--tool); }
+.params { margin-top:6px; }
+.params .field { margin-top:12px; }
+.limits input { padding:8px 10px; text-align:right; font-family:var(--mono); }
+.limits td { padding:6px 4px; }
+#errors { color:var(--bad); }
+
+.card + .card { margin-top:22px; }
+.legend { margin:-6px 0 8px; }
+#ents h3 { font-size:.95rem; margin:18px 0 8px; color:var(--ink-2); }
+.ents { list-style:none; margin:0; padding:0; }
+.ent { display:grid; grid-template-columns:76px 1fr; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+.ent.no .en { color:var(--ink-3); }
+.en { font-weight:600; }
+.er { font-family:var(--mono); font-size:.72rem; color:var(--tool-text); margin:2px 0 4px; }
+.ed { font-size:.86rem; color:var(--ink-2); }
+.st { display:inline-block; font-family:var(--mono); font-size:.72rem; font-weight:700; padding:3px 8px; border-radius:999px; text-align:center; border:1px solid currentColor; height:fit-content; }
+.st.yes { color:var(--ok); }
+.st.check { color:var(--warn); }
+.st.no { color:var(--ink-3); }
+.tres { margin-top:4px; }
+.tres .tv { font-weight:700; font-size:1.05rem; color:var(--ink); }
+
+@media print { .params, .tendercard .field { display:none; } .card + .card { margin-top:12px; } .ent { break-inside:avoid; } }
