@@ -6,6 +6,8 @@ fieldset.checks legend { font-size:.85rem; font-weight:600; color:var(--ink-2); 
 .checks input { width:18px; height:18px; accent-color:var(--tool); }
 .params { margin-top:6px; }
 .params .field { margin-top:12px; }
+.params .notes { margin:4px 0 0; padding-left:18px; }
+.params .notes li { margin-top:5px; }
 .limits input { padding:8px 10px; text-align:right; font-family:var(--mono); }
 .limits td { padding:6px 4px; }
 #errors { color:var(--bad); }

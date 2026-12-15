@@ -27,8 +27,14 @@
   };
 
   var DEFAULT_PARAMS = {
-    cgtmseCeiling: 5n * CRORE,  // CGTMSE guarantee ceiling per borrower — check current rules
-    rbiCollateralFree: 10n * LAKH, // RBI: no collateral for MSE loans up to this — check current rules
+    // CGTMSE Scheme I ceiling per borrower, raised from ₹5 crore by CGTMSE Circular
+    // No. 250/2024-25 (18 Mar 2025) for guarantees approved on or after 1 Apr 2025.
+    // Only banks and select FIs get this much: see CG_LENDERS below. Check current rules.
+    cgtmseCeiling: 10n * CRORE,
+    // RBI MSME Master Direction (Amendment) Directions, 2026, FIDD.MSME & NFS.BC.No.12/
+    // 06.02.31/2025-26 of 9 Feb 2026: ₹20 lakh, up from ₹10 lakh, for MSE loans sanctioned
+    // or renewed on or after 1 Apr 2026. Check current rules.
+    rbiCollateralFree: 20n * LAKH,
     bandBps: 1500n,  // PPP price band: L1 + 15%
     shareBps: 2500n  // PPP: MSEs may supply up to 25% of tendered value
   };
@@ -128,6 +134,11 @@
       countedTurnover: counted, binding: binding, headroom: headroom };
   }
 
+  // The ceiling parameter is the Scheme I figure for banks. Other lender types are capped far
+  // lower, so the headline number must not be read as "any lender" (CGS-I scheme document
+  // updated as on 1 Apr 2026; CGS-II for NBFCs updated as on 31 Mar 2025).
+  var CG_LENDERS = " The ceiling is the Scheme I figure for public, private and foreign banks and select financial institutions. A small finance bank, regional rural bank, state financial institution or co-operative bank is capped at ₹2 crore, a microfinance institution at ₹50 lakh, and an NBFC (Scheme II) at ₹5 crore — set the ceiling above to match your lender.";
+
   // Entitlement map. status: "yes" | "no" | "check" (eligible in principle; confirm a
   // condition this tool cannot see). Rows are ordered tender rights, finance, schemes, protection.
   function entitlements(ctx, params) {
@@ -172,16 +183,18 @@
 
     // Finance.
     var cgOk = mse && !trader;
-    add("cgtmse", "finance", "Collateral-free loan with a CGTMSE guarantee", "Credit Guarantee Fund Trust for Micro and Small Enterprises",
+    add("cgtmse", "finance", "Collateral-free loan with a CGTMSE guarantee",
+      "Credit Guarantee Fund Trust for Micro and Small Enterprises; Scheme I ceiling raised by CGTMSE Circular No. 250/2024-25 of 18 Mar 2025, for guarantees approved on or after 1 Apr 2025",
       cgOk ? (loan <= P.cgtmseCeiling ? "yes" : "check") : (mse && trader ? "check" : "no"),
       cgOk ? (loan <= P.cgtmseCeiling
-          ? "Loan of " + formatScale(loan) + " is within the " + formatScale(P.cgtmseCeiling) + " guarantee ceiling. A guarantee fee applies; ask your bank."
-          : "Loan of " + formatScale(loan) + " is above the " + formatScale(P.cgtmseCeiling) + " ceiling; only part can be guaranteed. Check the current ceiling.")
+          ? "Loan of " + formatScale(loan) + " is within the " + formatScale(P.cgtmseCeiling) + " guarantee ceiling. A guarantee fee applies; ask your bank." + CG_LENDERS
+          : "Loan of " + formatScale(loan) + " is above the " + formatScale(P.cgtmseCeiling) + " ceiling; only part can be guaranteed. Check the current ceiling." + CG_LENDERS)
         : mse && trader ? "Trade cover has varied over time; ask a lender whether your trade activity qualifies." : notMse);
-    add("rbi-collateral", "finance", "No collateral on bank loans up to " + formatScale(P.rbiCollateralFree), "RBI Master Direction on lending to the MSME sector",
+    add("rbi-collateral", "finance", "No collateral on bank loans up to " + formatScale(P.rbiCollateralFree),
+      "RBI Master Direction on lending to the MSME sector, as amended on 9 Feb 2026 for loans sanctioned or renewed on or after 1 Apr 2026",
       mse && !trader ? (loan <= P.rbiCollateralFree ? "yes" : "no") : (mse ? "check" : "no"),
       !mse ? notMse : trader ? "Confirm with the bank whether this applies to trade loans." :
-        loan <= P.rbiCollateralFree ? "Banks must not ask for collateral on MSE loans up to this amount."
+        loan <= P.rbiCollateralFree ? "Scheduled commercial banks other than regional rural banks must not ask for collateral on MSE loans up to this amount, and may go up to ₹25 lakh at their own discretion if your track record is good."
           : "Your loan of " + formatScale(loan) + " is above this limit; see CGTMSE instead.");
     add("psl", "finance", "Bank loans count as priority-sector lending", "RBI priority-sector lending directions",
       cat === null ? "no" : "yes",

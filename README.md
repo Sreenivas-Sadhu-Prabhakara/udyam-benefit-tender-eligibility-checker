@@ -38,8 +38,8 @@ one, and don't know which schemes, collateral-free loans and tender concessions 
 | Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 | free tender sets, EMD exemption, L1 + 15% price preference with up to 25% share, reserved items, 4% SC/ST and 3% women sub-targets; MSEs only, traders excluded |
 | General Financial Rules, 2017 | named as the source of the bid-security exemption alongside the Order |
 | Government e-Marketplace (GeM) | seller registration; MSE preferences only for MSEs |
-| Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE) | collateral-free guarantee for MSEs; ceiling is a parameter (default ₹5 crore) |
-| RBI Master Direction on lending to the MSME sector | no collateral on MSE loans up to ₹10 lakh (parameter) |
+| Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE); Circular No. 250/2024-25 of 18 Mar 2025 | collateral-free guarantee for MSEs; ceiling is a parameter, default ₹10 crore for guarantees approved on or after 1 Apr 2025 (Scheme I, banks), with the lower caps for other lender types shown in the result |
+| RBI Master Direction on lending to the MSME sector, as amended 9 Feb 2026 | no collateral on MSE loans up to ₹20 lakh (parameter) for loans sanctioned or renewed on or after 1 Apr 2026 |
 | RBI priority-sector lending; Ministry of MSME office memorandum of July 2021 on traders | all MSMEs count; traders on Udyam count only for this |
 | Trade Receivables Discounting System (TReDS) | invoice discounting for MSME sellers |
 | MSME Sustainable (ZED) Certification Scheme | for manufacturing MSMEs; subsidy share by category shown with "check current rules" |
@@ -74,9 +74,21 @@ floats are used for money.
 - This is a **guide to what to ask for, not legal advice**. Your Udyam certificate decides your
   category; scheme portals, your bank and the tender document decide your benefits.
 - **Every threshold is editable** (Udyam limits, CGTMSE ceiling, RBI collateral-free limit, the
-  15% band and the 25% share) because they are revised. The defaults reflect our understanding as
-  of 2026; **check current rules**. The Union Budget 2025-26 announced a CGTMSE ceiling of
-  ₹10 crore. The default stays at ₹5 crore until you confirm the higher figure applies to you.
+  15% band and the 25% share) because they are revised. Each default is shown in the tool beside
+  the rule and date it comes from; **check current rules** before you rely on one. Last checked
+  15 December 2026:
+  - **CGTMSE ceiling ₹10 crore** per borrower, raised from ₹5 crore by CGTMSE Circular
+    No. 250/2024-25 (Ref. CGTMSE/273) of 18 March 2025, for guarantees approved on or after
+    1 April 2025. That is the Credit Guarantee Scheme I figure for public, private and foreign
+    banks and select financial institutions. Lower it for your lender: ₹2 crore for a small
+    finance bank, RRB, state financial institution or co-operative bank, ₹50 lakh for an MFI,
+    ₹5 crore for an NBFC under Scheme II. The tool does **not** pick the cap for you.
+  - **RBI collateral-free limit ₹20 lakh**, raised from ₹10 lakh by the Lending to Micro, Small
+    & Medium Enterprises (Amendment) Directions, 2026 (FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26,
+    9 February 2026), for loans sanctioned or renewed on or after 1 April 2026.
+  - The ₹20 crore export figure in the Union Budget 2025-26 speech is **not** modelled: CGTMSE's
+    own export scheme (Circular No. 257/2025-26) still caps the aggregate at ₹10 crore per
+    borrower.
 - It does **not** apply the graduation rules: the grace period after moving up a category, and
   when a change takes effect. It classifies on the figures you enter.
 - The MSE share of a tender is **split equally** between matching MSEs. The Order says

@@ -110,12 +110,31 @@ test("above medium limits: nothing except GeM registration", () => {
   assert.deepEqual(yes, ["gem"]);
 });
 
+test("defaults are the current CGTMSE and RBI figures, with their lender caveats", () => {
+  // CGTMSE Circular 250/2024-25 (18 Mar 2025): ₹5 crore -> ₹10 crore from 1 Apr 2025.
+  assert.equal(U.DEFAULT_PARAMS.cgtmseCeiling, cr("10"));
+  // RBI MSME (Amendment) Directions of 9 Feb 2026: ₹10 lakh -> ₹20 lakh from 1 Apr 2026.
+  assert.equal(U.DEFAULT_PARAMS.rbiCollateralFree, rs("2000000"));
+  const e = byId(U.entitlements({ category: "micro", activity: "manufacturing", loanNeed: rs("1500000") }));
+  assert.equal(e["rbi-collateral"].status, "yes"); // ₹15 lakh: inside ₹20 lakh, was outside ₹10 lakh
+  assert.match(e["rbi-collateral"].name, /₹20 lakh/);
+  assert.match(e["rbi-collateral"].rule, /9 Feb 2026/);
+  // The ₹10 crore ceiling is Scheme I for banks only; the row must say so, both ways.
+  assert.match(e["cgtmse"].rule, /250\/2024-25/);
+  for (const loan of [cr("6"), cr("12")])
+    assert.match(byId(U.entitlements({ category: "micro", activity: "manufacturing", loanNeed: loan }))["cgtmse"].detail,
+      /Scheme I figure for public, private and foreign banks/);
+});
+
 test("loan size drives the collateral rows; ceilings are parameters", () => {
   const big = byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }));
-  assert.equal(big["cgtmse"].status, "check");
+  assert.equal(big["cgtmse"].status, "yes"); // ₹6 crore is inside the ₹10 crore ceiling
+  assert.match(big["cgtmse"].detail, /within the ₹10 crore guarantee ceiling/);
   assert.equal(big["rbi-collateral"].status, "no");
-  const params = Object.assign({}, U.DEFAULT_PARAMS, { cgtmseCeiling: cr("10") });
-  assert.equal(byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }, params))["cgtmse"].status, "yes");
+  // A guarantee approved before 1 Apr 2025, or a lender capped lower: set the ceiling and the
+  // same loan falls outside it.
+  const old = Object.assign({}, U.DEFAULT_PARAMS, { cgtmseCeiling: cr("5") });
+  assert.equal(byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }, old))["cgtmse"].status, "check");
   assert.equal(big["ppp-reserved"].status, "check"); // services and the goods list
   assert.equal(big["zed"].status, "check");
 });

@@ -3,6 +3,7 @@
   "use strict";
   var U = window.Udyam;
   var KEY = "omsme-udyam-checker";
+  var PV = 2; // bump when a DEFAULT_PARAMS value is corrected, so saved copies are refreshed
   var $ = function (id) { return document.getElementById(id); };
   var NAMES = { micro: "Micro enterprise", small: "Small enterprise", medium: "Medium enterprise" };
   var GROUPS = { tender: "Public tenders", finance: "Loans & finance", scheme: "Schemes & subsidies", protection: "Payment protection" };
@@ -24,7 +25,7 @@
   function defaults() {
     var D = U.DEFAULT_PARAMS;
     return {
-      activity: "manufacturing", preset: "2025", lim: presetState("2025"),
+      pv: PV, activity: "manufacturing", preset: "2025", lim: presetState("2025"),
       v: { investment: "", turnover: "", exports: "", loanNeed: "", l1: "", myQuote: "", others: "0", emd: "" },
       c: { scst: false, women: false, l1IsMse: false },
       p: { cgtmseCeiling: crStr(D.cgtmseCeiling), rbiCollateralFree: crStr(D.rbiCollateralFree), bandBps: pctStr(D.bandBps), shareBps: pctStr(D.shareBps) }
@@ -38,6 +39,9 @@
   var state;
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || !state.v || !state.lim || !state.p || !state.c) state = example();
+  // A saved copy from before a rule changed would keep showing the old ceiling. Refresh the
+  // rule parameters only; the user's own figures stay. Re-enter a custom ceiling if you had one.
+  if (state.pv !== PV) { state.p = defaults().p; state.pv = PV; }
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage off: still works */ } }
 
