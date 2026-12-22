@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var NAMES = { micro: "Micro enterprise", small: "Small enterprise", medium: "Medium enterprise" };
   var GROUPS = { tender: "Public tenders", finance: "Loans & finance", scheme: "Schemes & subsidies", protection: "Payment protection" };
-  var PNAMES = { cgtmseCeiling: "CGTMSE ceiling", rbiCollateralFree: "RBI collateral-free limit", bandBps: "tender price band", shareBps: "MSE share of tender" };
+  var PNAMES = { cgtmseCeiling: "CGTMSE ceiling", rbiCollateralFree: "RBI collateral-free limit", bandBps: "tender price band", shareBps: "smallest MSE share of tender" };
   var LABEL = { yes: "Yes", check: "Confirm", no: "No" };
 
   // Paise -> plain crore string for the editable fields ("2.5", "0.1").
@@ -26,14 +26,14 @@
     var D = U.DEFAULT_PARAMS;
     return {
       pv: PV, activity: "manufacturing", preset: "2025", lim: presetState("2025"),
-      v: { investment: "", turnover: "", exports: "", loanNeed: "", l1: "", myQuote: "", others: "0", emd: "" },
+      v: { investment: "", turnover: "", exports: "", loanNeed: "", l1: "", myQuote: "", others: "0", emd: "", makes: "", works: "", split: "" },
       c: { scst: false, women: false, l1IsMse: false },
       p: { cgtmseCeiling: crStr(D.cgtmseCeiling), rbiCollateralFree: crStr(D.rbiCollateralFree), bandBps: pctStr(D.bandBps), shareBps: pctStr(D.shareBps) }
     };
   }
   function example() {
     var s = defaults();
-    s.v = { investment: "1,80,00,000", turnover: "6,50,00,000", exports: "0", loanNeed: "25,00,000", l1: "10,00,000", myQuote: "10,80,000", others: "0", emd: "20,000" };
+    s.v = { investment: "1,80,00,000", turnover: "6,50,00,000", exports: "0", loanNeed: "25,00,000", l1: "10,00,000", myQuote: "10,80,000", others: "0", emd: "20,000", makes: "yes", works: "no", split: "" };
     return s;
   }
   var state;
@@ -116,7 +116,7 @@
     text("r-hi", r.headroom ? U.formatScale(r.headroom.investment) : "—");
     text("r-ht", r.headroom ? U.formatScale(r.headroom.turnover) : "—");
 
-    var ctx = { category: r.category, activity: state.activity, scst: state.c.scst, women: state.c.women, loanNeed: loan };
+    var ctx = { category: r.category, activity: state.activity, scst: state.c.scst, women: state.c.women, loanNeed: loan, makes: state.v.makes, works: state.v.works };
     var rows = U.entitlements(ctx, params);
     var yes = rows.filter(function (x) { return x.status === "yes"; }).length;
     var chk = rows.filter(function (x) { return x.status === "check"; }).length;
@@ -142,6 +142,9 @@
 
   var VERDICT = {
     "l1": "You are the lowest bidder (L1) — no preference needed.",
+    "works": "No MSE price preference: works contracts are outside the policy, even with a Udyam number.",
+    "not-maker": "No MSE price preference: distributors, sole agents and resellers are outside the policy, even with a Udyam number.",
+    "ask": "Answer the two tender questions under Your enterprise first: the preference depends on them.",
     "not-mse": "No MSE price preference: it is for micro and small manufacturers and service providers only.",
     "l1-is-mse": "L1 is itself an MSE, so the price preference does not apply — L1 takes the order.",
     "outside-band": "Your quote is above the L1 + band limit, so you cannot claim the MSE share.",
@@ -150,11 +153,11 @@
 
   function renderTender(ctx, params) {
     var ids = ["t-gap", "t-ceil", "t-share", "t-value", "t-cut", "t-emd"];
-    var reset = function (msg) { text("t-verdict", msg); ids.forEach(function (id) { text(id, "—"); }); };
+    var reset = function (msg) { text("t-verdict", msg); text("t-note", ""); ids.forEach(function (id) { text(id, "—"); }); };
     if (!ctx) return reset("Work out your category first.");
     var others = /^\d+$/.test(String(state.v.others).trim()) ? parseInt(state.v.others, 10) : (String(state.v.others).trim() === "" ? 0 : -1);
     var t = U.tender(ctx, {
-      l1: U.parseRupees(state.v.l1), myQuote: U.parseRupees(state.v.myQuote), l1IsMse: state.c.l1IsMse,
+      l1: U.parseRupees(state.v.l1), myQuote: U.parseRupees(state.v.myQuote), l1IsMse: state.c.l1IsMse, split: state.v.split,
       others: others, emd: U.parseRupees(state.v.emd)
     }, params);
     if (t.errors.length) return reset(t.errors.join(" "));
@@ -162,10 +165,17 @@
     text("t-gap", U.formatPct(t.gapBps));
     text("t-ceil-l", "Highest quote within L1 + " + U.formatPct(params.bandBps));
     text("t-ceil", U.formatRupees(t.bandCeiling));
-    text("t-share", t.verdict === "match-l1" ? U.formatPct(t.myShareBps) : "—");
-    text("t-value", t.verdict === "match-l1" ? U.formatRupees(t.supplyValue) : "—");
-    text("t-cut", t.verdict === "match-l1" ? U.formatRupees(t.priceCut) : "—");
-    text("t-emd", U.formatRupees(t.emdSaved));
+    var won = t.verdict === "match-l1", whole = state.v.split === "no";
+    var atLeast = whole || others > 0 ? "" : "at least "; // a share split with others is an estimate, not a floor
+    text("t-share", won ? atLeast + U.formatPct(t.myShareBps) : "—");
+    text("t-value", won ? atLeast + U.formatRupees(t.supplyValue) : "—");
+    text("t-cut", won ? U.formatRupees(t.priceCut) : "—");
+    text("t-emd", t.ppp === "check" ? "answer the tender questions" : U.formatRupees(t.emdSaved));
+    text("t-note", !won ? "" :
+      (whole ? "The quantity cannot be split, so you may be awarded the whole order. "
+        : state.v.split === "yes" ? ""
+        : "If the quantity cannot be split, you may be awarded the whole order instead: " + U.formatRupees(t.wholeValue) + " at the L1 price, a price cut of " + U.formatRupees(t.wholeCut) + ". ") +
+      (others > 0 ? "The Ministry says the lowest MSE in the band is asked first: if another MSE quoted less than you, you may get nothing." : ""));
   }
 
   // Events.
@@ -185,7 +195,7 @@
     state.preset = sel.value; state.lim = presetState(sel.value); fill(); save(); render();
   });
   document.querySelectorAll("[data-act]").forEach(function (b) {
-    b.addEventListener("click", function () { state.activity = b.getAttribute("data-act"); fill(); save(); render(); });
+    b.addEventListener("click", function () { var a = b.getAttribute("data-act"); if (a !== state.activity) state.v.makes = ""; state.activity = a; fill(); save(); render(); });
   });
   $("print").addEventListener("click", function () { window.print(); });
   $("reset").addEventListener("click", function () { state = defaults(); fill(); save(); render(); });

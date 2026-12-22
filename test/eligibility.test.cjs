@@ -80,7 +80,7 @@ test("bad inputs and bad limit tables are reported, not classified", () => {
 const byId = (rows) => Object.fromEntries(rows.map((r) => [r.id, r]));
 
 test("micro manufacturer gets tender rights, CGTMSE, ZED and payment protection", () => {
-  const e = byId(U.entitlements({ category: "micro", activity: "manufacturing", loanNeed: rs("800000") }));
+  const e = byId(U.entitlements({ category: "micro", activity: "manufacturing", makes: "yes", works: "no", loanNeed: rs("800000") }));
   for (const id of ["ppp-docs", "ppp-emd", "ppp-price", "ppp-reserved", "cgtmse", "rbi-collateral", "psl", "treds", "zed", "delayed-pay", "tax-43bh", "gem"])
     assert.equal(e[id].status, "yes", id);
   assert.equal(e["clcss"].status, "check"); // scheme status must be confirmed
@@ -127,7 +127,7 @@ test("defaults are the current CGTMSE and RBI figures, with their lender caveats
 });
 
 test("loan size drives the collateral rows; ceilings are parameters", () => {
-  const big = byId(U.entitlements({ category: "small", activity: "services", loanNeed: cr("6") }));
+  const big = byId(U.entitlements({ category: "small", activity: "services", makes: "yes", works: "no", loanNeed: cr("6") }));
   assert.equal(big["cgtmse"].status, "yes"); // ₹6 crore is inside the ₹10 crore ceiling
   assert.match(big["cgtmse"].detail, /within the ₹10 crore guarantee ceiling/);
   assert.equal(big["rbi-collateral"].status, "no");
@@ -140,15 +140,15 @@ test("loan size drives the collateral rows; ceilings are parameters", () => {
 });
 
 test("SC/ST and women flags switch on the procurement sub-targets", () => {
-  const e = byId(U.entitlements({ category: "small", activity: "services", scst: true, women: true, loanNeed: 0n }));
+  const e = byId(U.entitlements({ category: "small", activity: "services", makes: "yes", works: "no", scst: true, women: true, loanNeed: 0n }));
   assert.equal(e["ppp-scst"].status, "yes");
   assert.equal(e["ppp-women"].status, "yes");
 });
 
-const micro = { category: "micro", activity: "manufacturing" };
+const micro = { category: "micro", activity: "manufacturing", makes: "yes", works: "no" };
 const T = (l1, mine, o) => Object.assign({ l1: rs(l1), myQuote: rs(mine), l1IsMse: false, others: 0, emd: rs("50000") }, o || {});
 
-test("tender: within L1+15%, non-MSE L1 -> match L1 for 25% of the value", () => {
+test("tender: within L1+15%, non-MSE L1 -> match L1 for at least 25% of the value", () => {
   const r = U.tender(micro, T("1000000", "1100000"));
   assert.equal(r.verdict, "match-l1");
   assert.equal(r.withinBand, true);
@@ -187,4 +187,68 @@ test("tender: custom band and share; invalid inputs return errors", () => {
   assert.ok(U.tender(micro, T("0", "100")).errors.length);
   assert.ok(U.tender(micro, Object.assign(T("1", "2"), { others: -1 })).errors.length);
   assert.ok(U.tender(micro, Object.assign(T("1", "2"), { l1: null })).errors.length);
+});
+
+test("tender: quantity that cannot be split -> the whole order, shared with nobody", () => {
+  for (const others of [0, 2]) {
+    const r = U.tender(micro, T("1000000", "1100000", { split: "no", others }));
+    assert.equal(r.verdict, "match-l1");
+    assert.equal(r.myShareBps, 10000n);
+    assert.equal(r.supplyValue, rs("1000000"));
+    assert.equal(r.priceCut, rs("100000"));
+  }
+  // not known: the 25% floor, with the whole-order figure alongside
+  const u = U.tender(micro, T("1000000", "1100000", { split: "" }));
+  assert.equal(u.supplyValue, rs("250000"));
+  assert.equal(u.wholeValue, rs("1000000"));
+  assert.equal(u.wholeCut, rs("100000"));
+});
+
+test("price row says at least 25%, never up to", () => {
+  const e = byId(U.entitlements(micro));
+  assert.match(e["ppp-price"].name, /at least 25%/);
+  assert.match(e["ppp-price"].detail, /whole order/);
+  assert.match(e["ppp-emd"].detail, /performance guarantee is still due/);
+});
+
+const PPP_ROWS = ["ppp-docs", "ppp-emd", "ppp-price", "ppp-reserved", "ppp-scst", "ppp-women"];
+
+test("works contract or reseller: no tender benefit, no EMD saving, pay the bid security", () => {
+  for (const [over, code, why] of [[{ works: "yes" }, "works", /Works contracts/], [{ makes: "no" }, "not-maker", /Distributors/]]) {
+    for (const activity of ["manufacturing", "services"]) {
+      const ctx = Object.assign({}, micro, { activity, scst: true, women: true }, over);
+      const e = byId(U.entitlements(ctx));
+      for (const id of PPP_ROWS) {
+        assert.equal(e[id].status, "no", id);
+        assert.match(e[id].detail, why);
+        assert.match(e[id].detail, /Pay the bid security/);
+      }
+      // payment protection and loans do not depend on the kind of tender
+      for (const id of ["delayed-pay", "tax-43bh", "cgtmse"]) assert.equal(e[id].status, "yes", id);
+      const r = U.tender(ctx, T("1000000", "1100000"));
+      assert.equal(r.verdict, code);
+      assert.equal(r.emdSaved, 0n);
+    }
+  }
+});
+
+test("unanswered tender questions (every record saved before 22 Dec 2026): confirm, never yes", () => {
+  for (const over of [{ makes: undefined, works: undefined }, { makes: "", works: "no" }, { makes: "yes", works: "" }]) {
+    const ctx = Object.assign({}, micro, { scst: true, women: true }, over);
+    const e = byId(U.entitlements(ctx));
+    for (const id of PPP_ROWS) assert.equal(e[id].status, "check", id);
+    const r = U.tender(ctx, T("1000000", "1100000"));
+    assert.equal(r.verdict, "ask");
+    assert.equal(r.ppp, "check");
+    assert.equal(r.emdSaved, 0n);
+    assert.equal(r.supplyValue, undefined);
+  }
+});
+
+test("late payment: ODR portal for new cases, tax section by the date of the expense", () => {
+  const e = byId(U.entitlements(micro));
+  assert.match(e["delayed-pay"].detail, /only on the MSME ODR portal, https:\/\/odr\.msme\.gov\.in, since 15 October 2025/);
+  assert.match(e["delayed-pay"].detail, /Samadhaan carries only the cases filed before/);
+  assert.match(e["tax-43bh"].rule, /2025, section 37\(2\)\(g\), for expenses from 1 April 2026/);
+  assert.match(e["tax-43bh"].rule, /1961, section 43B\(h\), for expenses up to 31 March 2026/);
 });

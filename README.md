@@ -21,9 +21,13 @@ Live: <https://sreenivas-sadhu-prabhakara.github.io/udyam-benefit-tender-eligibi
    open) or **No**, with the reason. Eligibility depends on category, activity
    (manufacturing / services / trading), SC/ST or women ownership, and the loan size you enter.
 3. **Tender price-preference check.** Enter the lowest bid (L1), your quote, whether L1 is
-   itself an MSE, how many other MSEs are also matching L1, and the EMD. It tells you whether you
-   are within L1 + 15%, your share of the requirement, the order value at L1 price, the price cut
+   itself an MSE, how many other MSEs are also matching L1, whether the quantity can be split, and
+   the EMD. It tells you whether you are within L1 + 15%, your share of the requirement (at least
+   25%, or the whole order when it cannot be split), the order value at L1 price, the price cut
    matching L1 costs you, and the EMD you need not deposit.
+
+The tender benefits are shown as **Yes** only after you say that you make the goods or provide the
+service yourself, and that the tender is not a works contract.
 
 ## Who it's for
 
@@ -35,7 +39,7 @@ one, and don't know which schemes, collateral-free loans and tender concessions 
 | rule | what the tool does with it |
 |---|---|
 | Udyam classification under the MSMED Act, 2006 (limits revised from 1 April 2025; June 2020 limits as a preset) | composite investment + turnover test, exports excluded, limits editable |
-| Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 | free tender sets, EMD exemption, L1 + 15% price preference with up to 25% share, reserved items, 4% SC/ST and 3% women sub-targets; MSEs only, traders excluded |
+| Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 | free tender sets, EMD exemption, L1 + 15% price preference with **at least** 25% share (25% since 9 Nov 2018), the whole order when it cannot be split, reserved items, 4% SC/ST and 3% women sub-targets; MSEs that make the goods or provide the service themselves only: traders, distributors, sole agents and works contracts are excluded. Source: [Ministry of MSME FAQ, 27 Jan 2022](https://www.dcmsme.gov.in/NewFAQs01022022.pdf); raised from 20% to 25% by [S.O. 5670(E), 9 Nov 2018](https://dfosolan.dcmsme.gov.in/Resource/PPP2012.pdf) |
 | General Financial Rules, 2017 | named as the source of the bid-security exemption alongside the Order |
 | Government e-Marketplace (GeM) | seller registration; MSE preferences only for MSEs |
 | Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE); Circular No. 250/2024-25 of 18 Mar 2025 | collateral-free guarantee for MSEs; ceiling is a parameter, default ₹10 crore for guarantees approved on or after 1 Apr 2025 (Scheme I, banks), with the lower caps for other lender types shown in the result |
@@ -44,8 +48,8 @@ one, and don't know which schemes, collateral-free loans and tender concessions 
 | Trade Receivables Discounting System (TReDS) | invoice discounting for MSME sellers |
 | MSME Sustainable (ZED) Certification Scheme | for manufacturing MSMEs; subsidy share by category shown with "check current rules" |
 | Credit Linked Capital Subsidy Scheme (CLCSS) | micro and small manufacturers; always **Confirm**, because the scheme may be closed to new claims |
-| MSMED Act, 2006, sections 15–18 | payment within 45 days, interest at three times the RBI bank rate, MSE Facilitation Council |
-| Income-tax Act, 1961, section 43B(h) | buyer's deduction held back until a micro or small supplier is paid on time (check the section number under the Income-tax Act, 2025) |
+| MSMED Act, 2006, sections 15–18 | payment within 45 days, interest at three times the RBI bank rate, MSE Facilitation Council. New cases are filed only on the [MSME ODR portal](https://odr.msme.gov.in) since 15 October 2025; Samadhaan keeps the older ones. Source: [Ministry of MSME letter, 3 Oct 2025](https://taxguru.in/?p=994192) |
+| Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses up to 31 March 2026 | a buyer that pays a micro or small supplier late gets the deduction only in the year it pays. Source: [Income-tax Act, 2025](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
 
 ## Install and run
 
@@ -76,7 +80,7 @@ floats are used for money.
 - **Every threshold is editable** (Udyam limits, CGTMSE ceiling, RBI collateral-free limit, the
   15% band and the 25% share) because they are revised. Each default is shown in the tool beside
   the rule and date it comes from; **check current rules** before you rely on one. Last checked
-  15 December 2026:
+  15 December 2026, and the tender, payment-portal and income-tax rows on 22 December 2026:
   - **CGTMSE ceiling ₹10 crore** per borrower, raised from ₹5 crore by CGTMSE Circular
     No. 250/2024-25 (Ref. CGTMSE/273) of 18 March 2025, for guarantees approved on or after
     1 April 2025. That is the Credit Guarantee Scheme I figure for public, private and foreign
@@ -92,7 +96,8 @@ floats are used for money.
 - It does **not** apply the graduation rules: the grace period after moving up a category, and
   when a change takes effect. It classifies on the figures you enter.
 - The MSE share of a tender is **split equally** between matching MSEs. The Order says
-  "proportionately"; follow the tender if it splits by quantity.
+  "proportionately", and the Ministry's FAQ of 27 January 2022 says only the lowest MSE in the band
+  is asked first; follow the tender.
 - ZED subsidy shares and the CLCSS terms are shown as announced. The tool does not compute
   subsidy amounts and does not confirm a scheme is open.
 - It does not cover state-government procurement policies, state subsidies, PMEGP, or

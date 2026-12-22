@@ -36,7 +36,21 @@
     // or renewed on or after 1 Apr 2026. Check current rules.
     rbiCollateralFree: 20n * LAKH,
     bandBps: 1500n,  // PPP price band: L1 + 15%
-    shareBps: 2500n  // PPP: MSEs may supply up to 25% of tendered value
+    shareBps: 2500n  // PPP: a matching MSE is allowed AT LEAST 25% of the tendered value
+  };
+
+  // Rules named in the results, each with its date and source, kept in this one place.
+  var RULES = {
+    // Ministry of MSME, "FAQs on Public Procurement Policy for MSEs, Order 2012", 27 Jan 2022:
+    // at least 25% (Q8), whole order if it cannot be split (Q8, Q21), lowest MSE asked first (Q8),
+    // no traders, distributors, sole agents or works contracts (Q18), performance guarantee still due (Q11, Q20).
+    // https://www.dcmsme.gov.in/NewFAQs01022022.pdf
+    ppp: "Public Procurement Policy for MSEs Order, 2012",
+    // New delayed-payment cases since 15 Oct 2025 (Ministry of MSME letter, 3 Oct 2025):
+    // https://taxguru.in/?p=994192 and the banner on https://samadhaan.msme.gov.in/
+    odr: "New cases are filed only on the MSME ODR portal, https://odr.msme.gov.in, since 15 October 2025; MSME Samadhaan carries only the cases filed before that date.",
+    // Income-tax Act 2025, s.37: https://egazette.gov.in/WriteReadData/2025/265620.pdf
+    taxDeduction: "Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses up to 31 March 2026"
   };
 
   // Parse a non-negative decimal string into a BigInt with `dp` implied decimals.
@@ -139,6 +153,20 @@
   // updated as on 1 Apr 2026; CGS-II for NBFCs updated as on 31 Mar 2025).
   var CG_LENDERS = " The ceiling is the Scheme I figure for public, private and foreign banks and select financial institutions. A small finance bank, regional rural bank, state financial institution or co-operative bank is capped at ₹2 crore, a microfinance institution at ₹50 lakh, and an NBFC (Scheme II) at ₹5 crore — set the ceiling above to match your lender.";
 
+  // Do the Public Procurement Policy benefits apply? "no" and "check" carry the reason.
+  // ctx.makes: "yes" | "no" (reseller or agent) | "" not answered. ctx.works: "yes" | "no" | "".
+  function pppStatus(ctx) {
+    var cat = ctx.category, pay = " Pay the bid security unless the tender document itself exempts you.";
+    if (cat === null) return { status: "no", code: "not-mse", why: "Above the medium-enterprise limits, so not an MSME under Udyam." };
+    if (cat === "medium") return { status: "no", code: "not-mse", why: "Medium enterprises are outside this benefit; it is for micro and small enterprises (MSEs) only." };
+    if (ctx.activity === "trading") return { status: "no", code: "not-mse", why: "Traders on Udyam are MSMEs only for priority-sector lending, not for this benefit." };
+    if (ctx.works === "yes") return { status: "no", code: "works", why: "Works contracts (construction, repair and similar) are outside the policy, even with a Udyam number." + pay };
+    if (ctx.makes === "no") return { status: "no", code: "not-maker", why: "Distributors, sole agents and resellers are outside the policy, even with a Udyam number." + pay };
+    if (ctx.makes !== "yes" || ctx.works !== "no") return { status: "check", code: "ask",
+      why: "Answer the two tender questions first. This applies only to goods you make or services you provide yourself, and never to a works contract." };
+    return { status: "yes", code: "", why: "" };
+  }
+
   // Entitlement map. status: "yes" | "no" | "check" (eligible in principle; confirm a
   // condition this tool cannot see). Rows are ordered tender rights, finance, schemes, protection.
   function entitlements(ctx, params) {
@@ -146,43 +174,42 @@
     var cat = ctx.category, act = ctx.activity; // "manufacturing" | "services" | "trading"
     var mse = cat === "micro" || cat === "small";
     var trader = act === "trading";
-    var ppp = mse && !trader;
+    var maker = mse && !trader; // micro or small, and not a trader
+    var ps = pppStatus(ctx), ppp = ps.status === "yes";
     var loan = ctx.loanNeed || 0n;
     var rows = [];
     function add(id, group, name, rule, status, detail) {
       rows.push({ id: id, group: group, name: name, rule: rule, status: status, detail: detail });
     }
-    var notMse = cat === null ? "Above the medium-enterprise limits, so not an MSME under Udyam."
-      : cat === "medium" ? "Medium enterprises are outside this benefit; it is for micro and small enterprises (MSEs) only."
-      : "Traders on Udyam are MSMEs only for priority-sector lending, not for this benefit.";
+    var notMse = maker ? "" : ps.why; // category or trading: the reason has nothing to do with the tender
 
     // Tender rights — Public Procurement Policy for MSEs Order, 2012.
-    var PPP = "Public Procurement Policy for MSEs Order, 2012";
-    add("ppp-docs", "tender", "Tender documents free of cost", PPP, ppp ? "yes" : "no",
-      ppp ? "Ask for the tender set without the fee; attach your Udyam certificate." : notMse);
+    var PPP = RULES.ppp;
+    add("ppp-docs", "tender", "Tender documents free of cost", PPP, ps.status,
+      ppp ? "Ask for the tender set without the fee; attach your Udyam certificate." : ps.why);
     add("ppp-emd", "tender", "Exemption from earnest money deposit (EMD / bid security)", PPP + "; General Financial Rules, 2017",
-      ppp ? "yes" : "no",
-      ppp ? "Applies to central government tenders for the goods/services in your Udyam registration. Read the tender's MSE clause — some buyers (e.g. some PSUs) word it differently." : notMse);
-    add("ppp-price", "tender", "Price preference: match L1 within L1 + " + formatPct(P.bandBps) + " and supply up to " + formatPct(P.shareBps),
-      PPP, ppp ? "yes" : "no",
-      ppp ? "Only when the lowest bidder (L1) is not an MSE. Use the tender calculator below." : notMse);
+      ps.status,
+      ppp ? "Applies to central government tenders for the goods/services in your Udyam registration. Read the tender's MSE clause — some buyers (e.g. some PSUs) word it differently. A performance guarantee is still due if you win." : ps.why);
+    add("ppp-price", "tender", "Price preference: match L1 within L1 + " + formatPct(P.bandBps) + " and supply at least " + formatPct(P.shareBps),
+      PPP, ps.status,
+      ppp ? "Only when the lowest bidder (L1) is not an MSE. If the quantity cannot be split, you may be awarded the whole order. Use the tender calculator below." : ps.why);
     add("ppp-reserved", "tender", "Items reserved for exclusive purchase from MSEs", PPP,
-      ppp && act === "manufacturing" ? "yes" : (ppp ? "check" : "no"),
+      ppp && act !== "manufacturing" ? "check" : ps.status,
       ppp && act === "manufacturing" ? "If your product is on the reserved-items list, central buyers must buy it from MSEs. Check the current list for your item."
-        : ppp ? "The reserved list is of goods; a service enterprise is unlikely to be covered." : notMse);
+        : ppp ? "The reserved list is of goods; a service enterprise is unlikely to be covered." : ps.why);
     add("ppp-scst", "tender", "4% sub-target for SC/ST-owned MSEs", PPP,
-      ppp && ctx.scst ? "yes" : "no",
-      !ppp ? notMse : ctx.scst ? "Buyers earmark 4% of annual MSE procurement for SC/ST-owned MSEs." : "Only for MSEs owned by SC/ST entrepreneurs.");
+      ctx.scst ? ps.status : "no",
+      ps.status === "no" || (ctx.scst && !ppp) ? ps.why : ctx.scst ? "Buyers earmark 4% of annual MSE procurement for SC/ST-owned MSEs." : "Only for MSEs owned by SC/ST entrepreneurs.");
     add("ppp-women", "tender", "3% sub-target for women-owned MSEs", PPP,
-      ppp && ctx.women ? "yes" : "no",
-      !ppp ? notMse : ctx.women ? "Buyers earmark 3% of annual MSE procurement for women-owned MSEs." : "Only for MSEs owned by women entrepreneurs.");
+      ctx.women ? ps.status : "no",
+      ps.status === "no" || (ctx.women && !ppp) ? ps.why : ctx.women ? "Buyers earmark 3% of annual MSE procurement for women-owned MSEs." : "Only for MSEs owned by women entrepreneurs.");
     add("gem", "tender", "Sell on GeM (Government e-Marketplace)", "GeM; Public Procurement Policy for MSEs",
       "yes",
       ppp ? "Register as a seller and declare MSE status so the MSE filter, EMD exemption and purchase preference apply on GeM bids."
-        : "You can register as a seller, but MSE preferences on GeM apply only to micro and small manufacturers and service providers.");
+        : "You can register as a seller, but MSE preferences on GeM apply only to micro and small manufacturers and service providers, for goods they make or services they provide themselves, and not to works contracts.");
 
     // Finance.
-    var cgOk = mse && !trader;
+    var cgOk = maker;
     add("cgtmse", "finance", "Collateral-free loan with a CGTMSE guarantee",
       "Credit Guarantee Fund Trust for Micro and Small Enterprises; Scheme I ceiling raised by CGTMSE Circular No. 250/2024-25 of 18 Mar 2025, for guarantees approved on or after 1 Apr 2025",
       cgOk ? (loan <= P.cgtmseCeiling ? "yes" : "check") : (mse && trader ? "check" : "no"),
@@ -223,22 +250,23 @@
 
     // Payment protection.
     add("delayed-pay", "protection", "Payment within 45 days, or interest on late payment", "MSMED Act, 2006, sections 15–18 (MSE Facilitation Council)",
-      ppp ? "yes" : "no",
-      ppp ? "Buyers must pay within the agreed date (at most 45 days; 15 days with no agreement), else compound interest at three times the RBI bank rate. Disputes go to the MSE Facilitation Council via MSME Samadhaan."
+      maker ? "yes" : "no",
+      maker ? "Buyers must pay within the agreed date (at most 45 days; 15 days with no agreement), else compound interest at three times the RBI bank rate. Disputes are decided by the MSE Facilitation Council. " + RULES.odr
         : notMse);
-    add("tax-43bh", "protection", "Buyer loses tax deduction until it pays you on time", "Income-tax Act, 1961, section 43B(h) (carried into the Income-tax Act, 2025 — check the current section)",
-      ppp ? "yes" : "no",
-      ppp ? "A buyer cannot deduct the expense for your bill until it pays within the MSMED Act time limit — a useful nudge in collection calls." : notMse);
+    add("tax-43bh", "protection", "Buyer loses tax deduction until it pays you on time", RULES.taxDeduction,
+      maker ? "yes" : "no",
+      maker ? "A buyer that pays you later than the MSMED Act time limit can deduct the expense only in the year it actually pays — a useful nudge in collection calls. Quote section 37(2)(g) of the 2025 Act for an expense from 1 April 2026, and section 43B(h) of the 1961 Act for an earlier one." : notMse);
     return rows;
   }
 
   // PPP price-preference check for one tender.
   // t: { l1, myQuote (paise, whole-requirement prices), l1IsMse (bool), others (number of other
-  //      MSEs within the band also matching L1), emd (paise) }.
+  //      MSEs within the band also matching L1), emd (paise),
+  //      split: "yes" | "no" (one machine, one lot) | "" not known }.
   function tender(ctx, t, params) {
     var P = params || DEFAULT_PARAMS;
-    var ppp = (ctx.category === "micro" || ctx.category === "small") && ctx.activity !== "trading";
-    var out = { errors: [], ppp: ppp, emdSaved: ppp ? (t.emd || 0n) : 0n };
+    var ps = pppStatus(ctx);
+    var out = { errors: [], ppp: ps.status, emdSaved: ps.status === "yes" ? (t.emd || 0n) : 0n };
     if (t.l1 == null || t.myQuote == null || t.emd == null) out.errors.push("Prices and EMD must be numbers of rupees.");
     if (!Number.isInteger(t.others) || t.others < 0) out.errors.push("Other matching MSEs must be a whole number (0 or more).");
     if (P.bandBps == null || P.shareBps == null || P.shareBps > BPS) out.errors.push("Band and share must be percentages (share at most 100%).");
@@ -250,13 +278,20 @@
     out.withinBand = t.myQuote * BPS <= t.l1 * (BPS + P.bandBps);
 
     if (t.myQuote <= t.l1) { out.verdict = "l1"; return out; }
-    if (!ppp) { out.verdict = "not-mse"; return out; }
+    if (ps.status === "no") { out.verdict = ps.code; return out; }
     if (t.l1IsMse) { out.verdict = "l1-is-mse"; return out; }
     if (!out.withinBand) { out.verdict = "outside-band"; return out; }
+    if (ps.status === "check") { out.verdict = ps.code; return out; }
+    out.verdict = "match-l1";
+    out.wholeValue = t.l1; // the whole order at L1 price, when the quantity cannot be split
+    out.wholeCut = t.myQuote - t.l1;
+    if (t.split === "no") { // one bidder gets it all: nothing to share
+      out.myShareBps = BPS; out.supplyValue = out.wholeValue; out.priceCut = out.wholeCut;
+      return out;
+    }
     // shortcut: the MSE share is split equally among matching MSEs; the Order says
     // "proportionately to tendered quantity" — use the tender's own split if quantities differ.
     var n = BigInt(t.others + 1);
-    out.verdict = "match-l1";
     out.myShareBps = P.shareBps / n;
     out.supplyValue = divRound(t.l1 * P.shareBps, BPS * n); // paid at L1 price, not your quote
     out.priceCut = divRound((t.myQuote - t.l1) * P.shareBps, BPS * n); // what matching L1 costs you on your share
@@ -264,10 +299,10 @@
   }
 
   var api = {
-    CRORE: CRORE, LAKH: LAKH, TIERS: TIERS, PRESETS: PRESETS, DEFAULT_PARAMS: DEFAULT_PARAMS,
+    CRORE: CRORE, LAKH: LAKH, TIERS: TIERS, PRESETS: PRESETS, DEFAULT_PARAMS: DEFAULT_PARAMS, RULES: RULES,
     parseRupees: parseRupees, parseCrore: parseCrore, parsePct: parsePct, divRound: divRound,
     formatRupees: formatRupees, formatScale: formatScale, formatPct: formatPct,
-    checkLimits: checkLimits, classify: classify, entitlements: entitlements, tender: tender
+    checkLimits: checkLimits, classify: classify, pppStatus: pppStatus, entitlements: entitlements, tender: tender
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Udyam = api;
