@@ -36,21 +36,25 @@
     // or renewed on or after 1 Apr 2026. Check current rules.
     rbiCollateralFree: 20n * LAKH,
     bandBps: 1500n,  // PPP price band: L1 + 15%
-    shareBps: 2500n  // PPP: a matching MSE is allowed AT LEAST 25% of the tendered value
+    shareBps: 2500n  // PPP: a matching MSE may supply UP TO 25% of the tendered value
   };
 
   // Rules named in the results, each with its date and source, kept in this one place.
   var RULES = {
-    // Ministry of MSME, "FAQs on Public Procurement Policy for MSEs, Order 2012", 27 Jan 2022:
-    // at least 25% (Q8), whole order if it cannot be split (Q8, Q21), lowest MSE asked first (Q8),
-    // no traders, distributors, sole agents or works contracts (Q18), performance guarantee still due (Q11, Q20).
-    // https://www.dcmsme.gov.in/NewFAQs01022022.pdf
-    ppp: "Public Procurement Policy for MSEs Order, 2012",
+    // The Order, para 6 (S.O. 581(E), 23 Mar 2012; 20% became 25% by S.O. 5670(E), 9 Nov 2018): a matching
+    // MSE may supply "up to" 25%, and several share it "proportionately (to tendered quantity)".
+    // https://dfosolan.dcmsme.gov.in/Resource/PPP2012.pdf
+    // Finance Ministry, Manual for Procurement of Goods 2024, para 1.11.2 and Annexure 32 (Ministry of MSME FAQ
+    // of 25 Mar 2022) say the same, and: whole order if it cannot be split; central buyers only, not states; no
+    // traders, distributors, sole agents or works contracts; performance guarantee still due.
+    // https://doe.gov.in/files/circulars_document/Manual_Goods_2024.pdf
+    // The earlier FAQ of 27 Jan 2022 said "at least 25%", lowest MSE first. The result mentions both.
+    ppp: "Public Procurement Policy for MSEs Order, 2012 (central government and central public sector tenders only)",
     // New delayed-payment cases since 15 Oct 2025 (Ministry of MSME letter, 3 Oct 2025):
     // https://taxguru.in/?p=994192 and the banner on https://samadhaan.msme.gov.in/
     odr: "New cases are filed only on the MSME ODR portal, https://odr.msme.gov.in, since 15 October 2025; MSME Samadhaan carries only the cases filed before that date.",
     // Income-tax Act 2025, s.37: https://egazette.gov.in/WriteReadData/2025/265620.pdf
-    taxDeduction: "Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses up to 31 March 2026"
+    taxDeduction: "Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses from 1 April 2023 to 31 March 2026"
   };
 
   // Parse a non-negative decimal string into a BigInt with `dp` implied decimals.
@@ -190,7 +194,7 @@
     add("ppp-emd", "tender", "Exemption from earnest money deposit (EMD / bid security)", PPP + "; General Financial Rules, 2017",
       ps.status,
       ppp ? "Applies to central government tenders for the goods/services in your Udyam registration. Read the tender's MSE clause — some buyers (e.g. some PSUs) word it differently. A performance guarantee is still due if you win." : ps.why);
-    add("ppp-price", "tender", "Price preference: match L1 within L1 + " + formatPct(P.bandBps) + " and supply at least " + formatPct(P.shareBps),
+    add("ppp-price", "tender", "Price preference: match L1 within L1 + " + formatPct(P.bandBps) + " and supply up to " + formatPct(P.shareBps),
       PPP, ps.status,
       ppp ? "Only when the lowest bidder (L1) is not an MSE. If the quantity cannot be split, you may be awarded the whole order. Use the tender calculator below." : ps.why);
     add("ppp-reserved", "tender", "Items reserved for exclusive purchase from MSEs", PPP,
@@ -215,14 +219,14 @@
       cgOk ? (loan <= P.cgtmseCeiling ? "yes" : "check") : (mse && trader ? "check" : "no"),
       cgOk ? (loan <= P.cgtmseCeiling
           ? "Loan of " + formatScale(loan) + " is within the " + formatScale(P.cgtmseCeiling) + " guarantee ceiling. A guarantee fee applies; ask your bank." + CG_LENDERS
-          : "Loan of " + formatScale(loan) + " is above the " + formatScale(P.cgtmseCeiling) + " ceiling; only part can be guaranteed. Check the current ceiling." + CG_LENDERS)
+          : "Loan of " + formatRupees(loan) + " is above the " + formatScale(P.cgtmseCeiling) + " ceiling; only part can be guaranteed. Check the current ceiling." + CG_LENDERS)
         : mse && trader ? "Trade cover has varied over time; ask a lender whether your trade activity qualifies." : notMse);
     add("rbi-collateral", "finance", "No collateral on bank loans up to " + formatScale(P.rbiCollateralFree),
       "RBI Master Direction on lending to the MSME sector, as amended on 9 Feb 2026 for loans sanctioned or renewed on or after 1 Apr 2026",
       mse && !trader ? (loan <= P.rbiCollateralFree ? "yes" : "no") : (mse ? "check" : "no"),
       !mse ? notMse : trader ? "Confirm with the bank whether this applies to trade loans." :
         loan <= P.rbiCollateralFree ? "Scheduled commercial banks other than regional rural banks must not ask for collateral on MSE loans up to this amount, and may go up to ₹25 lakh at their own discretion if your track record is good."
-          : "Your loan of " + formatScale(loan) + " is above this limit; see CGTMSE instead.");
+          : "Your loan of " + formatRupees(loan) + " is above this limit; see CGTMSE instead.");
     add("psl", "finance", "Bank loans count as priority-sector lending", "RBI priority-sector lending directions",
       cat === null ? "no" : "yes",
       cat === null ? "Above the medium-enterprise limits." : trader
@@ -255,7 +259,7 @@
         : notMse);
     add("tax-43bh", "protection", "Buyer loses tax deduction until it pays you on time", RULES.taxDeduction,
       maker ? "yes" : "no",
-      maker ? "A buyer that pays you later than the MSMED Act time limit can deduct the expense only in the year it actually pays — a useful nudge in collection calls. Quote section 37(2)(g) of the 2025 Act for an expense from 1 April 2026, and section 43B(h) of the 1961 Act for an earlier one." : notMse);
+      maker ? "A buyer that pays you later than the MSMED Act time limit can deduct the expense only in the year it actually pays — a useful nudge in collection calls. Quote section 37(2)(g) of the 2025 Act for an expense from 1 April 2026, and section 43B(h) of the 1961 Act for one from 1 April 2023 to 31 March 2026." : notMse);
     return rows;
   }
 
@@ -285,6 +289,7 @@
     out.verdict = "match-l1";
     out.wholeValue = t.l1; // the whole order at L1 price, when the quantity cannot be split
     out.wholeCut = t.myQuote - t.l1;
+    out.bound = t.split !== "no" && t.others > 0 ? "about " : "up to "; // never a promised minimum
     if (t.split === "no") { // one bidder gets it all: nothing to share
       out.myShareBps = BPS; out.supplyValue = out.wholeValue; out.priceCut = out.wholeCut;
       return out;

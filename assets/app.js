@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var NAMES = { micro: "Micro enterprise", small: "Small enterprise", medium: "Medium enterprise" };
   var GROUPS = { tender: "Public tenders", finance: "Loans & finance", scheme: "Schemes & subsidies", protection: "Payment protection" };
-  var PNAMES = { cgtmseCeiling: "CGTMSE ceiling", rbiCollateralFree: "RBI collateral-free limit", bandBps: "tender price band", shareBps: "smallest MSE share of tender" };
+  var PNAMES = { cgtmseCeiling: "CGTMSE ceiling", rbiCollateralFree: "RBI collateral-free limit", bandBps: "tender price band", shareBps: "MSE share of tender" };
   var LABEL = { yes: "Yes", check: "Confirm", no: "No" };
 
   // Paise -> plain crore string for the editable fields ("2.5", "0.1").
@@ -33,7 +33,7 @@
   }
   function example() {
     var s = defaults();
-    s.v = { investment: "1,80,00,000", turnover: "6,50,00,000", exports: "0", loanNeed: "25,00,000", l1: "10,00,000", myQuote: "10,80,000", others: "0", emd: "20,000", makes: "yes", works: "no", split: "" };
+    s.v = { investment: "1,80,00,000", turnover: "6,50,00,000", exports: "0", loanNeed: "25,00,000", l1: "10,00,000", myQuote: "10,80,000", others: "0", emd: "20,000", makes: "", works: "", split: "" }; // the two tender questions are for the user to answer
     return s;
   }
   var state;
@@ -107,8 +107,9 @@
     }
 
     text("cat", r.category === null ? "Not an MSME" : NAMES[r.category]);
-    text("cat-sub", r.category === null ? "Above the medium-enterprise limits." :
-      "Activity: " + state.activity + (state.preset === "custom" ? " · custom limits" : " · " + U.PRESETS[state.preset].label));
+    text("cat-sub", (r.category === null ? "Above the medium-enterprise limits." :
+      "Activity: " + state.activity + (state.preset === "custom" ? " · custom limits" : " · " + U.PRESETS[state.preset].label)) +
+      (r.category === null ? MOVED_UP : r.category === "medium" ? "." + MOVED_UP : ""));
     text("r-inv", tierName(r.byInvestment));
     text("r-turn", tierName(r.byTurnover));
     text("r-turn-n", "(" + U.formatScale(r.countedTurnover) + " counted)");
@@ -140,6 +141,8 @@
     renderTender(ctx, params);
   }
 
+  // S.O. 4926(E), 18 Oct 2022, as quoted in the Manual for Procurement of Goods 2024, para 1.11.2(2)(b)(i).
+  var MOVED_UP = " Moved up in the last three years? You keep the non-tax benefits of your earlier category for three years from the change (S.O. 4926(E), 18 October 2022), so a No below may not apply to you yet.";
   var VERDICT = {
     "l1": "You are the lowest bidder (L1) — no preference needed.",
     "works": "No MSE price preference: works contracts are outside the policy, even with a Udyam number.",
@@ -166,16 +169,17 @@
     text("t-ceil-l", "Highest quote within L1 + " + U.formatPct(params.bandBps));
     text("t-ceil", U.formatRupees(t.bandCeiling));
     var won = t.verdict === "match-l1", whole = state.v.split === "no";
-    var atLeast = whole || others > 0 ? "" : "at least "; // a share split with others is an estimate, not a floor
-    text("t-share", won ? atLeast + U.formatPct(t.myShareBps) : "—");
-    text("t-value", won ? atLeast + U.formatRupees(t.supplyValue) : "—");
+    text("t-share", won ? t.bound + U.formatPct(t.myShareBps) : "—");
+    text("t-value", won ? t.bound + U.formatRupees(t.supplyValue) : "—");
     text("t-cut", won ? U.formatRupees(t.priceCut) : "—");
-    text("t-emd", t.ppp === "check" ? "answer the tender questions" : U.formatRupees(t.emdSaved));
-    text("t-note", !won ? "" :
+    text("t-emd", t.ppp === "check" ? "answer the tender questions" : t.ppp === "no" ? "none: pay it unless the tender exempts you" : U.formatRupees(t.emdSaved));
+    text("t-note", (t.ppp === "yes" ? "Worked out for goods or services you provide yourself, and not for a works contract. For a new tender, check those two answers under Your enterprise. " : "") + (!won ? "" :
       (whole ? "The quantity cannot be split, so you may be awarded the whole order. "
         : state.v.split === "yes" ? ""
         : "If the quantity cannot be split, you may be awarded the whole order instead: " + U.formatRupees(t.wholeValue) + " at the L1 price, a price cut of " + U.formatRupees(t.wholeCut) + ". ") +
-      (others > 0 ? "The Ministry says the lowest MSE in the band is asked first: if another MSE quoted less than you, you may get nothing." : ""));
+      (whole ? "" : "The Order says up to " + U.formatPct(params.shareBps) + ", so this is not a guaranteed minimum; a Ministry FAQ of 27 January 2022 said at least 25%. Read the tender's MSE clause. ") +
+      (others > 0 ? (whole ? "" : "The share is divided equally here; the Order divides it by the quantity each MSE tendered. ") +
+        "Some buyers ask the lowest MSE first: if another MSE quoted less than you, you may get nothing." : "")));
   }
 
   // Events.

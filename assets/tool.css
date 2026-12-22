@@ -28,4 +28,4 @@ fieldset.checks legend { font-size:.85rem; font-weight:600; color:var(--ink-2); 
 .tres { margin-top:4px; }
 .tres .tv { font-weight:700; font-size:1.05rem; color:var(--ink); }
 
-@media print { .params, .tendercard .field { display:none; } .card + .card { margin-top:12px; } .ent { break-inside:avoid; } }
+@media print { .params { display:none; } .card + .card { margin-top:12px; } .ent { break-inside:avoid; } }

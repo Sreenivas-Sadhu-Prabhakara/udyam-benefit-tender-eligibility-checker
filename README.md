@@ -22,8 +22,8 @@ Live: <https://sreenivas-sadhu-prabhakara.github.io/udyam-benefit-tender-eligibi
    (manufacturing / services / trading), SC/ST or women ownership, and the loan size you enter.
 3. **Tender price-preference check.** Enter the lowest bid (L1), your quote, whether L1 is
    itself an MSE, how many other MSEs are also matching L1, whether the quantity can be split, and
-   the EMD. It tells you whether you are within L1 + 15%, your share of the requirement (at least
-   25%, or the whole order when it cannot be split), the order value at L1 price, the price cut
+   the EMD. It tells you whether you are within L1 + 15%, your share of the requirement (up to
+   25%, or up to the whole order when it cannot be split), the order value at L1 price, the price cut
    matching L1 costs you, and the EMD you need not deposit.
 
 The tender benefits are shown as **Yes** only after you say that you make the goods or provide the
@@ -39,7 +39,7 @@ one, and don't know which schemes, collateral-free loans and tender concessions 
 | rule | what the tool does with it |
 |---|---|
 | Udyam classification under the MSMED Act, 2006 (limits revised from 1 April 2025; June 2020 limits as a preset) | composite investment + turnover test, exports excluded, limits editable |
-| Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 | free tender sets, EMD exemption, L1 + 15% price preference with **at least** 25% share (25% since 9 Nov 2018), the whole order when it cannot be split, reserved items, 4% SC/ST and 3% women sub-targets; MSEs that make the goods or provide the service themselves only: traders, distributors, sole agents and works contracts are excluded. Source: [Ministry of MSME FAQ, 27 Jan 2022](https://www.dcmsme.gov.in/NewFAQs01022022.pdf); raised from 20% to 25% by [S.O. 5670(E), 9 Nov 2018](https://dfosolan.dcmsme.gov.in/Resource/PPP2012.pdf) |
+| Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 | free tender sets, EMD exemption, L1 + 15% price preference with a share of **up to** 25% (25% since 9 Nov 2018), up to the whole order when it cannot be split, reserved items, 4% SC/ST and 3% women sub-targets; MSEs that make the goods or provide the service themselves only: traders, distributors, sole agents and works contracts are excluded; central government and central public sector buyers only, not states. Sources: [the Order, para 6, and S.O. 5670(E) of 9 Nov 2018](https://dfosolan.dcmsme.gov.in/Resource/PPP2012.pdf); [Finance Ministry, Manual for Procurement of Goods 2024](https://doe.gov.in/files/circulars_document/Manual_Goods_2024.pdf), para 1.11.2 and Annexure 32 (Ministry of MSME FAQ of 25 Mar 2022). The [earlier FAQ of 27 Jan 2022](https://www.dcmsme.gov.in/NewFAQs01022022.pdf) said “at least 25%” and lowest MSE first |
 | General Financial Rules, 2017 | named as the source of the bid-security exemption alongside the Order |
 | Government e-Marketplace (GeM) | seller registration; MSE preferences only for MSEs |
 | Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE); Circular No. 250/2024-25 of 18 Mar 2025 | collateral-free guarantee for MSEs; ceiling is a parameter, default ₹10 crore for guarantees approved on or after 1 Apr 2025 (Scheme I, banks), with the lower caps for other lender types shown in the result |
@@ -49,7 +49,7 @@ one, and don't know which schemes, collateral-free loans and tender concessions 
 | MSME Sustainable (ZED) Certification Scheme | for manufacturing MSMEs; subsidy share by category shown with "check current rules" |
 | Credit Linked Capital Subsidy Scheme (CLCSS) | micro and small manufacturers; always **Confirm**, because the scheme may be closed to new claims |
 | MSMED Act, 2006, sections 15–18 | payment within 45 days, interest at three times the RBI bank rate, MSE Facilitation Council. New cases are filed only on the [MSME ODR portal](https://odr.msme.gov.in) since 15 October 2025; Samadhaan keeps the older ones. Source: [Ministry of MSME letter, 3 Oct 2025](https://taxguru.in/?p=994192) |
-| Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses up to 31 March 2026 | a buyer that pays a micro or small supplier late gets the deduction only in the year it pays. Source: [Income-tax Act, 2025](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Income-tax Act, 2025, section 37(2)(g), for expenses from 1 April 2026; Income-tax Act, 1961, section 43B(h), for expenses from 1 April 2023 to 31 March 2026 | a buyer that pays a micro or small supplier late gets the deduction only in the year it pays. Source: [Income-tax Act, 2025](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
 
 ## Install and run
 
@@ -93,11 +93,12 @@ floats are used for money.
   - The ₹20 crore export figure in the Union Budget 2025-26 speech is **not** modelled: CGTMSE's
     own export scheme (Circular No. 257/2025-26) still caps the aggregate at ₹10 crore per
     borrower.
-- It does **not** apply the graduation rules: the grace period after moving up a category, and
-  when a change takes effect. It classifies on the figures you enter.
-- The MSE share of a tender is **split equally** between matching MSEs. The Order says
-  "proportionately", and the Ministry's FAQ of 27 January 2022 says only the lowest MSE in the band
-  is asked first; follow the tender.
+- It does **not** apply the graduation rules. An enterprise that moves up keeps the non-tax benefits of
+  its earlier category for three years (S.O. 4926(E), 18 October 2022, quoted in the 2024 Manual); the
+  tool only reminds medium and larger enterprises of this. It classifies on the figures you enter.
+- The MSE share of a tender is **split equally** between matching MSEs. The Order, the Ministry FAQ of
+  25 March 2022 and the 2024 Manual say "proportionately" to tendered quantity; the FAQ of 27 January
+  2022 said only the lowest MSE in the band is asked first. Follow the tender.
 - ZED subsidy shares and the CLCSS terms are shown as announced. The tool does not compute
   subsidy amounts and does not confirm a scheme is open.
 - It does not cover state-government procurement policies, state subsidies, PMEGP, or

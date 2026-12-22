@@ -148,7 +148,7 @@ test("SC/ST and women flags switch on the procurement sub-targets", () => {
 const micro = { category: "micro", activity: "manufacturing", makes: "yes", works: "no" };
 const T = (l1, mine, o) => Object.assign({ l1: rs(l1), myQuote: rs(mine), l1IsMse: false, others: 0, emd: rs("50000") }, o || {});
 
-test("tender: within L1+15%, non-MSE L1 -> match L1 for at least 25% of the value", () => {
+test("tender: within L1+15%, non-MSE L1 -> match L1 for up to 25% of the value", () => {
   const r = U.tender(micro, T("1000000", "1100000"));
   assert.equal(r.verdict, "match-l1");
   assert.equal(r.withinBand, true);
@@ -197,16 +197,23 @@ test("tender: quantity that cannot be split -> the whole order, shared with nobo
     assert.equal(r.supplyValue, rs("1000000"));
     assert.equal(r.priceCut, rs("100000"));
   }
-  // not known: the 25% floor, with the whole-order figure alongside
+  // not known: the 25% share, with the whole-order figure alongside
   const u = U.tender(micro, T("1000000", "1100000", { split: "" }));
   assert.equal(u.supplyValue, rs("250000"));
   assert.equal(u.wholeValue, rs("1000000"));
   assert.equal(u.wholeCut, rs("100000"));
 });
 
-test("price row says at least 25%, never up to", () => {
+test("the MSE share is 'up to 25%' as in the Order, never a promised minimum", () => {
   const e = byId(U.entitlements(micro));
-  assert.match(e["ppp-price"].name, /at least 25%/);
+  assert.match(e["ppp-price"].name, /up to 25%/);
+  assert.doesNotMatch(e["ppp-price"].name + e["ppp-price"].detail, /at least/);
+  assert.match(e["ppp-price"].rule, /central government and central public sector tenders only/);
+  const bound = (o) => U.tender(micro, T("1000000", "1100000", o)).bound;
+  assert.equal(bound({ split: "yes" }), "up to ");
+  assert.equal(bound({ split: "" }), "up to ");
+  assert.equal(bound({ split: "no", others: 2 }), "up to ");
+  assert.equal(bound({ split: "yes", others: 2 }), "about "); // equal split is an estimate
   assert.match(e["ppp-price"].detail, /whole order/);
   assert.match(e["ppp-emd"].detail, /performance guarantee is still due/);
 });
@@ -250,5 +257,19 @@ test("late payment: ODR portal for new cases, tax section by the date of the exp
   assert.match(e["delayed-pay"].detail, /only on the MSME ODR portal, https:\/\/odr\.msme\.gov\.in, since 15 October 2025/);
   assert.match(e["delayed-pay"].detail, /Samadhaan carries only the cases filed before/);
   assert.match(e["tax-43bh"].rule, /2025, section 37\(2\)\(g\), for expenses from 1 April 2026/);
-  assert.match(e["tax-43bh"].rule, /1961, section 43B\(h\), for expenses up to 31 March 2026/);
+  assert.match(e["tax-43bh"].rule, /1961, section 43B\(h\), for expenses from 1 April 2023 to 31 March 2026/);
+});
+
+test("a loan one rupee above a limit is not rounded back to the limit", () => {
+  const e = byId(U.entitlements(Object.assign({}, micro, { loanNeed: rs("2000001") })));
+  assert.equal(e["rbi-collateral"].status, "no");
+  assert.match(e["rbi-collateral"].detail, /Your loan of ₹20,00,001 is above/);
+  assert.equal(byId(U.entitlements(Object.assign({}, micro, { loanNeed: rs("2000000") })))["rbi-collateral"].status, "yes");
+});
+
+test("first-visit example leaves the two tender questions for the user to answer", () => {
+  // A civil contractor who typed over the example was told "Yes" on bid security.
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../assets/app.js"), "utf8");
+  const example = /function example\(\) \{[\s\S]*?\n  \}/.exec(src)[0];
+  assert.match(example, /makes: "", works: ""/);
 });

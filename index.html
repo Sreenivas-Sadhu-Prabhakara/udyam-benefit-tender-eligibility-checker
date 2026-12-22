@@ -121,14 +121,14 @@
             </div>
             <div class="row2">
               <div class="field"><label for="bandBps">Tender price band <span class="hint">% above L1</span></label><input type="text" inputmode="decimal" id="bandBps" data-p="bandBps"></div>
-              <div class="field"><label for="shareBps">Smallest MSE share of tender <span class="hint">%</span></label><input type="text" inputmode="decimal" id="shareBps" data-p="shareBps"></div>
+              <div class="field"><label for="shareBps">MSE share of tender <span class="hint">%</span></label><input type="text" inputmode="decimal" id="shareBps" data-p="shareBps"></div>
             </div>
             <p>Defaults, each with the rule it comes from — <strong>check current rules</strong> before you rely on any of them:</p>
             <ul class="notes">
               <li><strong>Udyam limits</strong> as revised from 1 April 2025.</li>
               <li><strong>CGTMSE ceiling ₹10 crore</strong> per borrower, raised from ₹5 crore by CGTMSE Circular No. 250/2024-25 of 18 March 2025, for guarantees approved <strong>on or after 1 April 2025</strong>. This is the Scheme I figure for public, private and foreign banks and select financial institutions; a small finance bank, RRB, state financial institution or co-operative bank is capped at ₹2 crore, an MFI at ₹50 lakh, and an NBFC (Scheme II) at ₹5 crore. Lower it to match your lender, or to ₹5 crore for a guarantee approved before 1 April 2025.</li>
               <li><strong>RBI collateral-free limit ₹20 lakh</strong> (0.2 crore), raised from ₹10 lakh by the RBI MSME lending (Amendment) Directions of 9 February 2026, for loans sanctioned or renewed <strong>on or after 1 April 2026</strong>. Scheduled commercial banks other than RRBs; a bank may go to ₹25 lakh at its discretion.</li>
-              <li><strong>L1 + 15% and at least 25%</strong> from the Public Procurement Policy for MSEs Order, 2012 (25% since 9 November 2018), as explained in the Ministry of MSME FAQ of 27 January 2022.</li>
+              <li><strong>L1 + 15% and up to 25%</strong> from paragraph 6 of the Public Procurement Policy for MSEs Order, 2012 (25% since 9 November 2018), repeated in the Finance Ministry’s Manual for Procurement of Goods, 2024. A Ministry of MSME FAQ of 27 January 2022 said “at least 25%”; its FAQ of 25 March 2022 went back to “up to 25%”.</li>
             </ul>
           </details>
         </section>
@@ -166,7 +166,7 @@
 
       <section class="card tendercard">
         <h2>Tender price-preference check</h2>
-        <p class="fine">For one tender: compare your quote with the lowest bid (L1). Prices are for the whole requirement.</p>
+        <p class="fine">For one tender of a central government ministry, department or public sector company (states have their own policies): compare your quote with the lowest bid (L1). Prices are for the whole requirement.</p>
         <div class="row2">
           <div class="field"><label for="l1">L1 price <span class="hint">lowest bid</span></label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="l1" data-k="l1" autocomplete="off"></div></div>
           <div class="field"><label for="myQuote">Your quoted price</label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="myQuote" data-k="myQuote" autocomplete="off"></div></div>
@@ -205,11 +205,11 @@
         <h2>How it works</h2>
         <p><strong>Category.</strong> Udyam uses a composite test: an enterprise is micro, small or medium only if <em>both</em> its investment in plant &amp; machinery (or equipment, for services) and its turnover are within that category's limits. Exceed either one and you move up a tier. Export turnover is left out of turnover first. The tool tests each figure separately, takes the higher tier, and says which figure decided it and how much room you have before the next tier.</p>
         <p><strong>Benefits.</strong> Each benefit has a rule: which categories it covers (many cover only micro and small enterprises — MSEs — not medium), and whether manufacturers, service providers or traders qualify. Traders registered on Udyam count as MSMEs only for bank priority-sector lending. Where the tool cannot see a condition — whether a scheme is still open, whether your item is on a reserved list — it says <em>Confirm</em> instead of guessing.</p>
-        <p><strong>Tender.</strong> Under the Public Procurement Policy for MSEs, if the lowest bid (L1) is not from an MSE, an MSE that quoted within L1 + 15% must be allowed to supply at least 25% of the tendered value if it brings its price down to L1. If the quantity cannot be split, it may be awarded the whole order. MSEs are also exempt from EMD and get tender documents free; a performance guarantee is still due. All of this is only for goods the MSE makes, or services it provides, itself. Traders, distributors, sole agents and works contracts are outside the policy, even with a Udyam number.</p>
+        <p><strong>Tender.</strong> Under the Public Procurement Policy for MSEs, if the lowest bid (L1) is not from an MSE, an MSE that quoted within L1 + 15% must be allowed to supply up to 25% of the tendered value if it brings its price down to L1. If the quantity cannot be split, it may be awarded the whole order. MSEs are also exempt from EMD and get tender documents free; a performance guarantee is still due. All of this is only for goods the MSE makes, or services it provides, itself. Traders, distributors, sole agents and works contracts are outside the policy, even with a Udyam number.</p>
         <details class="assumptions">
           <summary>Assumptions &amp; limits</summary>
           <p>Every limit and rate in this tool is editable under <em>Udyam limits &amp; rule parameters</em>, because the Government revises them. The defaults are the Udyam limits revised from 1 April 2025 (micro ≤ ₹2.5 cr investment and ≤ ₹10 cr turnover; small ≤ ₹25 cr and ≤ ₹100 cr; medium ≤ ₹125 cr and ≤ ₹500 cr). The June 2020 table is one click away.</p>
-          <p>If other MSEs also match L1, the tool splits the 25% share equally between you. The policy says the share is split in proportion to tendered quantity, and the Ministry's FAQ of 27 January 2022 says only the lowest MSE in the band is asked first; follow the tender.</p>
+          <p>If other MSEs also match L1, the tool splits the 25% share equally between you. The Order splits it in proportion to tendered quantity. A Ministry FAQ of 27 January 2022 said only the lowest MSE in the band is asked first, and its FAQ of 25 March 2022 went back to the proportional split; follow the tender.</p>
           <p>All amounts are held as whole paise and compared exactly. The band test is inclusive: a quote exactly at L1 + 15% qualifies. Nothing you type leaves this browser; inputs are saved only in this browser's local storage.</p>
           <p>Udyam itself takes investment and turnover from your income-tax and GST records. If your Udyam certificate shows a different category, the certificate is what buyers and banks will go by.</p>
         </details>
